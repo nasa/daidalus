@@ -69,10 +69,11 @@ public class IntervalSet implements Iterable<Interval> {
 	}
 
 	/**
-	 * Build an IntervalSet containing copies of the first sz intervals in the given ArrayList.
+	 * Build an IntervalSet containing copies of the intervals in the given list.
 	 * @param ar list of intervals
 	 */
 	public IntervalSet(List<Interval> ar) {
+		length = ar.size();
 		r = new Interval[ar.size()];
 		for (int i = 0; i < ar.size(); i++) {
 			r[i] = new Interval(ar.get(i));
