@@ -31,14 +31,6 @@ LatLonAlt::LatLonAlt() :
 					alt_(0) {
 }
 
-LatLonAlt& LatLonAlt::operator= (const LatLonAlt& lla) {
-	lat_ = lla.lat_;
-	lon_ = lla.lon_;
-	alt_ = lla.alt_;
-
-	return *this;
-}
-
 bool LatLonAlt::operator == (const LatLonAlt& v) const {
 	return lat_ == v.lat_ && lon_ == v.lon_ && alt_ == v.alt_;
 }
