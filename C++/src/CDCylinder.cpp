@@ -35,12 +35,6 @@ CDCylinder::CDCylinder(const std::string& s) :
   units_["H"] = "ft";
 }
 
-CDCylinder::CDCylinder(const CDCylinder& cdc) : 
-            D_(cdc.D_), 
-            H_(cdc.H_), 
-            units_(cdc.units_), 
-            id(cdc.id) {}
-
 CDCylinder::CDCylinder(double d, double h) : 
             D_(std::abs(d)), 
             H_(std::abs(h)),
