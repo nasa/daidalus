@@ -68,13 +68,13 @@ public final class AziEquiProjection implements EuclideanProjection {
     }
     
     public double conflictRange(double lat, double accuracy) {
-//    	if (accuracy < Units.from(_NM, 0.01)) { //~0.001 nm accuracy
+//    	if (accuracy < Units.from(_NM, 0.01)) { //~0.001 NM accuracy
 //    		return Units.from(_NM, 21); // 30?
-//    	} else if (accuracy < Units.from(_NM, 0.1)) {	//0.01 nm accuracy
+//    	} else if (accuracy < Units.from(_NM, 0.1)) {	//0.01 NM accuracy
 //    		return Units.from(_NM, 65); // 70?
-//    	} else if (accuracy < Units.from(_NM, 0.5)) { //0.1 nm accuracy
+//    	} else if (accuracy < Units.from(_NM, 0.5)) { //0.1 NM accuracy
 //    		return Units.from(_NM, 150);
-//    	} else {  //0.5 nm accuracy
+//    	} else {  //0.5 NM accuracy
 //    		return Units.from(_NM, 260);
 //    	}
     	// the following is based on a fitting of 1000000 random scenarios at each distance 1..500 NMI, with error at intersection

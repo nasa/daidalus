@@ -337,7 +337,7 @@ int isRightTurn(const Vect2& from, const Vect2& to) {
 
 
 std::pair<Vect2,Vect2> Kinematics::directTo(const Vect2& bot, const Vect2& v0, const Vect2& goal, double R) {
-	//f.pln("@@@ p0 = "+f.sStr(p0)+"  v0 = "+f.vStr(v0)+" np = "+f.sStr(np)+"  R = "+Units.str("nm",R));
+	//f.pln("@@@ p0 = "+f.sStr(p0)+"  v0 = "+f.vStr(v0)+" np = "+f.sStr(np)+"  R = "+Units.str("NM",R));
 	Vect2 newV = goal.Sub(bot);					// vector to goal
 	int eps = -isRightTurn(v0,newV);	 
 	Vect2 vperp;
@@ -1209,7 +1209,7 @@ Vect4 Kinematics::minDistBetweenTrk(const Vect3& so, const Velocity& vo, const V
 		//fpln(" $$$$ minDistBetweenTrk: soAtTm = "+f.sStr(soAtTm)+" siAtTm = "+f.sStr(siAtTm));
 		Vect3 s = soAtTm.Sub(siAtTm);
 		double dist = s.norm();
-		//fpln(" $$$$ minDistBetweenTrk: t = "+t+"  dist = "+Units.str("nm",dist));
+		//fpln(" $$$$ minDistBetweenTrk: t = "+t+"  dist = "+Units.str("NM",dist));
 		if (dist < minDist) {               // compute distances at TCA in 3D
 			double distH = s.vect2().norm();
 			double distV = std::abs(s.z());		
@@ -1254,7 +1254,7 @@ Vect4 Kinematics::minDistBetweenGs(const Vect3& so, const Velocity& vo, const Ve
 		Vect3 s = soAtTm.Sub(siAtTm);
 		//fpln(" $$$$ minDistBetweenTrk: soAtTm = "+f.sStr(soAtTm)+" siAtTm = "+f.sStr(siAtTm));
 		double dist = s.norm();
-		//fpln(" $$$$ minDistBetweenTrk: dist = "+Units.str("nm",dist));
+		//fpln(" $$$$ minDistBetweenTrk: dist = "+Units.str("NM",dist));
 		if (dist < minDist) {               // compute distances at TCA in 3D
 			double distH = s.vect2().norm();
 			double distV = std::abs(s.z());
@@ -1282,7 +1282,7 @@ Vect4 Kinematics::minDistBetweenGs(const Vect3& so, const Velocity& vo, const Ve
 		Vect3 s = soAtTm.Sub(siAtTm);
 		//fpln(" $$$$ minDistBetweenTrk: soAtTm = "+f.sStr(soAtTm)+" siAtTm = "+f.sStr(siAtTm));
 		double dist = s.norm();
-		//fpln(" $$$$ minDistBetweenTrk: dist = "+Units.str("nm",dist));
+		//fpln(" $$$$ minDistBetweenTrk: dist = "+Units.str("NM",dist));
 		if (dist < minDist) {               // compute distances at TCA in 3D
 			double distH = s.vect2().norm();
 			double distV = std::abs(s.z());			
@@ -1310,7 +1310,7 @@ Vect4 Kinematics::minDistBetweenVs(const Vect3& so, const Velocity& vo, const Ve
 		//fpln(" $$$$ minDistBetweenVs: soAtTm = "+f.sStr(soAtTm)+" siAtTm = "+f.sStr(siAtTm));
 		Vect3 s = soAtTm.Sub(siAtTm);
 		double dist = s.norm();
-		//fpln(" $$$$ minDistBetweenVs: dist = "+Units.str("nm",dist));
+		//fpln(" $$$$ minDistBetweenVs: dist = "+Units.str("NM",dist));
 		if (dist < minDist) {               // compute distances at TCA in 3D
 			double distH = s.vect2().norm();
 			double distV = std::abs(s.z());			

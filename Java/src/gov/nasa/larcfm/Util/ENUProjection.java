@@ -69,13 +69,13 @@ public final class ENUProjection implements EuclideanProjection {
 	}    
 
 	public double conflictRange(double lat, double accuracy) {
-		//    	if (accuracy < Units.from("NM", 0.01)) { //~0.001 nm accuracy
+		//    	if (accuracy < Units.from("NM", 0.01)) { //~0.001 NM accuracy
 		//    		return Units.from("NM", 18); // 24?
-		//    	} else if (accuracy < Units.from("NM", 0.1)) {	//0.01 nm accuracy
+		//    	} else if (accuracy < Units.from("NM", 0.1)) {	//0.01 NM accuracy
 		//    		return Units.from("NM", 50);  // 52?
-		//    	} else if (accuracy < Units.from("NM", 0.5)) { //0.1 nm accuracy
+		//    	} else if (accuracy < Units.from("NM", 0.5)) { //0.1 NM accuracy
 		//    		return Units.from("NM", 110); // 112?
-		//    	} else {  //0.5 nm accuracy
+		//    	} else {  //0.5 NM accuracy
 		//    		return Units.from("NM", 190); // 192?
 		//    	}
 		// the following is based on a fitting of 1000000 random scenarios at each distance 1..500 NMI, with error at intersection
@@ -95,7 +95,7 @@ public final class ENUProjection implements EuclideanProjection {
 	 *  What is the maximum effective horizontal range of this projection? [m] 
 	 */
 	public double maxRange() {
-		return Units.from("nm", 3400);
+		return Units.from("NM", 3400);
 	}
 
 	/** Get the projection point for this projection */

@@ -1937,7 +1937,7 @@ public final class Kinematics {
 		for (double t = 0; t < stopTime; t = t + step) {
 			Vect3 soAtTm = gsAccelUntil(so, vo, t, nvo.gs(), gsAccelOwn).first;	
 			Vect3 siAtTm = si.linear(vi.vect3(),t);
-			//f.pln(" $$$$ testLoSTrk: t = "+t+"  dist = "+Units.str("nm",dist));
+			//f.pln(" $$$$ testLoSTrk: t = "+t+"  dist = "+Units.str("NM",dist));
 			double distH = soAtTm.Sub(siAtTm).vect2().norm();
 			double distV = Math.abs(soAtTm.Sub(siAtTm).z);
 			if (distH < D && distV < H) rtn =true;
@@ -2744,7 +2744,7 @@ public final class Kinematics {
 	// This version uses a position p1 = p0 + v0*100;
 	//		public static Pair<Vect2,Vect2> %%directToAlt(Vect2 p0, Vect2 p1, Vect2 np, double R) {
 	//			Vect2 v0 = p1.Sub(p0).Scal(1.0/100.0);
-	//			//f.pln("@@@ p0 = "+f.sStr(p0)+"  v0 = "+f.vStr(v0)+" np = "+f.sStr(np)+"  R = "+Units.str("nm",R));
+	//			//f.pln("@@@ p0 = "+f.sStr(p0)+"  v0 = "+f.vStr(v0)+" np = "+f.sStr(np)+"  R = "+Units.str("NM",R));
 	//			Vect2 newV = np.Sub(p0);
 	//			int eps = boolean2eps(isLeftTurn(v0,newV));	  
 	//			Vect2 vperp;
@@ -2795,7 +2795,7 @@ public final class Kinematics {
 			Vect3 siAtTm = si.linear(vi.vect3(),t);
 			double distH = soAtTm.Sub(siAtTm).vect2().norm();
 			double distV = Math.abs(soAtTm.Sub(siAtTm).z);
-			//f.pln("%% testLoSVs: distH = "+Units.str("nm",distH)+" distV = "+Units.str("ft",distV));
+			//f.pln("%% testLoSVs: distH = "+Units.str("NM",distH)+" distV = "+Units.str("ft",distV));
 			if (distH < D && distV < H) rtn = true;
 		}
 		//f.pln("%% testLoSVs: rtn = "+rtn);
@@ -2871,7 +2871,7 @@ public final class Kinematics {
 			//f.pln(" $$$$ minDistBetweenTrk: soAtTm = "+f.sStr(soAtTm)+" siAtTm = "+f.sStr(siAtTm));
 			Vect3 s = soAtTm.Sub(siAtTm);
 			double dist = s.norm();
-			//f.pln(" $$$$ minDistBetweenTrk: t = "+t+"  dist = "+Units.str("nm",dist));
+			//f.pln(" $$$$ minDistBetweenTrk: t = "+t+"  dist = "+Units.str("NM",dist));
 			if (dist < minDist) {               // compute distances at TCA in 3D
 				double distH = s.vect2().norm();
 				double distV = Math.abs(s.z);
@@ -2914,7 +2914,7 @@ public final class Kinematics {
 			Vect3 s = soAtTm.Sub(siAtTm);
 			//f.pln(" $$$$ minDistBetweenTrk: soAtTm = "+f.sStr(soAtTm)+" siAtTm = "+f.sStr(siAtTm));
 			double dist = s.norm();
-			//f.pln(" $$$$ minDistBetweenTrk: dist = "+Units.str("nm",dist));
+			//f.pln(" $$$$ minDistBetweenTrk: dist = "+Units.str("NM",dist));
 			if (dist < minDist) {               // compute distances at TCA in 3D
 				double distH = s.vect2().norm();
 				double distV = Math.abs(s.z);		
@@ -2970,7 +2970,7 @@ public final class Kinematics {
 			Vect3 vtraf = vsAccelUntil(si,vi, t, nvi.vs(), vsAccelTraf).second.vect3();
 			boolean divg = s.dot(vown.Sub(vtraf)) > 0;
 			if (divg) break;
-			//f.pln(" $$$$ minDistBetweenVs: t = "+t+" dist = "+Units.str("nm",dist)+" divg = "+divg);
+			//f.pln(" $$$$ minDistBetweenVs: t = "+t+" dist = "+Units.str("NM",dist)+" divg = "+divg);
 		}
 		return new Vect4(minDistH,minDist,minDistV,minT);
 	}

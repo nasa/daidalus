@@ -58,35 +58,35 @@ namespace larcfm {
 
     double SimpleNoPolarProjection::conflictRange(double lat, double accuracy) const {
       double degs = Units::to("deg",lat);
-      if (accuracy < Units::from("nm", 0.1)) { //0.01 -- 35 nm - 3 nm
+      if (accuracy < Units::from("NM", 0.1)) { //0.01 -- 35 NM - 3 NM
         if (degs < 30) {
-          return Units::from("nm",10);
+          return Units::from("NM",10);
         } else {
-          return Units::from("nm",5);
+          return Units::from("NM",5);
         }
-      } else if (accuracy < Units::from("nm", 0.5)) {  // 0.1 nm -- 185 nm - 4 nm
+      } else if (accuracy < Units::from("NM", 0.5)) {  // 0.1 NM -- 185 NM - 4 NM
         if (degs < 20) {
-          return Units::from("nm", 40);
+          return Units::from("NM", 40);
         } else if (degs < 50) {
-          return Units::from("nm", 25);
+          return Units::from("NM", 25);
         } else if (degs < 70) {
-          return Units::from("nm", 15);
+          return Units::from("NM", 15);
         } else if (degs < 80) {
-          return Units::from("nm", 10);
+          return Units::from("NM", 10);
         } else {
-          return Units::from("nm", 5);
+          return Units::from("NM", 5);
         }    		
-      } else { // 0.5 nm -- 330 nm - 13 nm
+      } else { // 0.5 NM -- 330 NM - 13 NM
         if (degs < 20) {
-          return Units::from("nm", 95);
+          return Units::from("NM", 95);
         } else if (degs < 50) {
-          return Units::from("nm", 50);
+          return Units::from("NM", 50);
         } else if (degs < 70) {
-          return Units::from("nm", 20);
+          return Units::from("NM", 20);
         } else if (degs < 80) {
-          return Units::from("nm", 10);
+          return Units::from("NM", 10);
         } else {
-          return Units::from("nm", 5);
+          return Units::from("NM", 5);
         }
       }
     }
