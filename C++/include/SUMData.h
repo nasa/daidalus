@@ -34,8 +34,6 @@ private:
 public:
   SUMData();
 
-  SUMData(const SUMData& sum);
-
   static const SUMData& EMPTY();
 
   double get_s_EW_std() const;
