@@ -51,6 +51,11 @@ sign `$` represents the prompt of a Unix terminal)
 $ make 
 ```
 
+The Makefile compiles with `-ffp-contract=off`. If you use a different
+build system, add this option for GCC and clang. Without it, the
+compiler can use fused multiply-add operations, and some results can
+be different from the Java version.
+
 Running example applications
 -------------------------
 
