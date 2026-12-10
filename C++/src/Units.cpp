@@ -112,7 +112,7 @@ static double _FormalATM_hour() {
 	return ans;
 }
 static double _FormalATM_day() {
-	static double ans = 8640000.0 * _FormalATM_s();
+	static double ans = 86400.0 * _FormalATM_s();
 	return ans;
 }
 static double _FormalATM_ms() {
