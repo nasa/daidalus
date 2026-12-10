@@ -75,7 +75,8 @@ std::string Interval::toStringUnits(const std::string& unit) const {
 }
 
 bool Interval::isEmpty() const {
-	return low > up;
+	// A NaN bound makes the interval ill-formed, thus empty.
+	return !(low <= up);
 }
 
 /* Is this interval a single value? */
