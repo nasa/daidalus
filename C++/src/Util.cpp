@@ -126,11 +126,15 @@ bool Util::almost_equals(double a, double b, INT64FM maxUlps) {
 	if (bInt < 0)
 		bInt = HIGH_BIT - bInt;
 
-	INT64FM intDiff = llabs(aInt - bInt); // This is valid because IEEE-754
-	// doubles are required to be
-	// lexically ordered
+	// IEEE-754 doubles are required to be lexically ordered, so the
+	// difference of aInt and bInt is the distance in ulps. When a and b
+	// have different signs, the difference can be larger than the largest
+	// INT64FM, so compute it as an unsigned value.
+	unsigned long long intDiff = aInt >= bInt
+			? (unsigned long long) aInt - (unsigned long long) bInt
+			: (unsigned long long) bInt - (unsigned long long) aInt;
 
-	if (intDiff <= maxUlps) {
+	if (maxUlps >= 0 && intDiff <= (unsigned long long) maxUlps) {
 		return true;
 	}
 
