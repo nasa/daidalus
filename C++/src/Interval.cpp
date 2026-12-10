@@ -32,11 +32,6 @@ Interval::Interval(){
 	up = -1.0;
 }
 
-Interval::Interval(const Interval& r) {
-	low = r.low;
-	up = r.up;
-}
-
 // The same test as Double.doubleToLongBits(a) == Double.doubleToLongBits(b)
 // in Java: every NaN is equal to every NaN, and 0.0 is not equal to -0.0.
 static bool sameBits(double a, double b) {
