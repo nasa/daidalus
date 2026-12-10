@@ -16,6 +16,9 @@
 #include <string>
 #include <iostream>
 #include <sstream>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
 #include <vector>
 #include <map>
 
@@ -156,6 +159,58 @@ string FmPrecision(double v, int precision, bool includeTrailingZeros) {
 	  }
 	}
 	return str;
+}
+
+string FmDouble(double v) {
+	if (ISNAN(v)) {
+		return "NaN";
+	}
+	if (ISINF(v)) {
+		return v < 0 ? "-Infinity" : "Infinity";
+	}
+	if (v == 0.0) {
+		return std::signbit(v) ? "-0.0" : "0.0";
+	}
+	// Find the shortest decimal (2 to 17 significant digits) that reads back as v.
+	// printf rounds correctly, so each try gives the decimal of that length that is
+	// nearest to v. Java uses the same rule.
+	char buf[32];
+	for (int digits = 2; digits <= 17; digits++) {
+		std::snprintf(buf, sizeof(buf), "%.*e", digits - 1, v);
+		if (std::strtod(buf, NULL) == v) {
+			break;
+		}
+	}
+	// buf has the form [-]d.ddde[+-]xx
+	string s(buf);
+	bool negative = s[0] == '-';
+	if (negative) {
+		s.erase(0, 1);
+	}
+	std::size_t e = s.find('e');
+	int exponent = std::atoi(s.c_str() + e + 1);
+	string mantissa = s.substr(0, 1) + s.substr(2, e - 2);
+	while (mantissa.size() > 1 && mantissa[mantissa.size() - 1] == '0') {
+		mantissa.erase(mantissa.size() - 1);
+	}
+	string out;
+	double a = std::fabs(v);
+	if (a >= 1e-3 && a < 1e7) {
+		if (exponent >= 0) {
+			std::size_t int_digits = exponent + 1;
+			if (mantissa.size() <= int_digits) {
+				out = mantissa + string(int_digits - mantissa.size(), '0') + ".0";
+			} else {
+				out = mantissa.substr(0, int_digits) + "." + mantissa.substr(int_digits);
+			}
+		} else {
+			out = "0." + string(-exponent - 1, '0') + mantissa;
+		}
+	} else {
+		string fraction = mantissa.size() > 1 ? mantissa.substr(1) : "0";
+		out = mantissa.substr(0, 1) + "." + fraction + "E" + Fmi(exponent);
+	}
+	return negative ? "-" + out : out;
 }
 
 string FmLead(int i, int minLength) {

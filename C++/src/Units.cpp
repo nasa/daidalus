@@ -639,9 +639,7 @@ std::string Units::str(const std::string& symbol, double value) {
 }
 
 std::string Units::strX(const std::string& symbol, double value) {
-	std::ostringstream st;
-	st << Units::to(symbol, value) << " [" << symbol << "]";
-	return st.str();
+	return FmDouble(Units::to(symbol, value)) + " [" + symbol + "]";
 }
 
 std::string Units::str(const std::string& symbol, double value, int precision) {
