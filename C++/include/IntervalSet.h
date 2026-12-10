@@ -72,6 +72,14 @@ public:
 	/** Return this set as a vector */
 	std::vector<Interval> toVector() const;
 
+	/** Returns true if the two sets have the same intervals in the same order.
+	 * The intervals are compared with Interval::operator==, as the Java
+	 * equals() compares them with Interval.equals(). */
+	bool operator==(const IntervalSet& s) const;
+
+	/** Returns true if the two sets are not equal (see operator==) */
+	bool operator!=(const IntervalSet& s) const;
+
 	/** Empty this IntervalSet */
 	void clear();
 

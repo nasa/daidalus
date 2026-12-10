@@ -52,6 +52,22 @@ std::vector<Interval> IntervalSet::toVector() const {
 	return v;
 }
 
+bool IntervalSet::operator==(const IntervalSet& s) const {
+	if (length != s.length) {
+		return false;
+	}
+	for (int i = 0; i < length; i++) {
+		if (!(r[i] == s.r[i])) {
+			return false;
+		}
+	}
+	return true;
+}
+
+bool IntervalSet::operator!=(const IntervalSet& s) const {
+	return !(*this == s);
+}
+
 void IntervalSet::clear() {
 	length = 0;
 }
