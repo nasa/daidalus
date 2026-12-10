@@ -543,6 +543,8 @@ bool Units::isCompatible(const std::string& unit1p, const std::string& unit2p) {
 		return unit2 == "J" || unit2 == "ft-lbf";
 	} else if (unit1 == "atm" || unit1 == "Pa") {
 		return unit2 == "atm" || unit2 == "Pa";
+	} else if (unit1 == "K" || unit1 == "degreeC" || unit1 == "degreeF" || unit1 == "degreeR") {
+		return unit2 == "K" || unit2 == "degreeC" || unit2 == "degreeF" || unit2 == "degreeR";
 	} else if (unit1 == "unitless") {
 		return unit2 == "unitless";
 	} else if (unit1 == "internal") {
@@ -585,6 +587,8 @@ std::string Units::getCompatibleInternalUnit(const std::string& unitp) {
 		return "J";
 	} else if (unit == "atm" || unit == "Pa") {
 		return "Pa";
+	} else if (unit == "K" || unit == "degreeC" || unit == "degreeF" || unit == "degreeR") {
+		return "K";
 	} else if (unit == "unitless") {
 		return "unitless";
 	}
