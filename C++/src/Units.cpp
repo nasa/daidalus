@@ -539,6 +539,8 @@ bool Units::isCompatible(const std::string& unit1p, const std::string& unit2p) {
 		return unit2 == "m/s^2" || unit2 == "G" || unit2 == "ft/s^2";
 	} else if (unit1 == "N" || unit1 == "lbf") {
 		return unit2 == "N" || unit2 == "lbf";
+	} else if (unit1 == "J" || unit1 == "ft-lbf") {
+		return unit2 == "J" || unit2 == "ft-lbf";
 	} else if (unit1 == "atm" || unit1 == "Pa") {
 		return unit2 == "atm" || unit2 == "Pa";
 	} else if (unit1 == "unitless") {
@@ -577,6 +579,8 @@ std::string Units::getCompatibleInternalUnit(const std::string& unitp) {
 		return "m/s^2";
 	} else if (unit == "N" || unit == "lbf") {
 		return "N";
+	} else if (unit == "J" || unit == "ft-lbf") {
+		return "J";
 	} else if (unit == "atm" || unit == "Pa") {
 		return "Pa";
 	} else if (unit == "unitless") {
