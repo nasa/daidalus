@@ -33,8 +33,14 @@ IntervalSet::IntervalSet(const IntervalSet& l) {
 }
 
 IntervalSet::IntervalSet(const std::vector<Interval>& v) {//: error("IntervalSet") {
+	if (v.size() > (std::vector<Interval>::size_type) max_intervals) {
+		std::cout << "ERROR: IntervalSet is full, fixing this requires a recompile" << endl;
+		exit(1);
+	}
 	length = static_cast<int>(v.size());
-	memcpy(r,&v[0],sizeof(Interval)*length);
+	for (int i = 0; i < length; i++) {
+		r[i] = v[i];
+	}
 }
 
 std::vector<Interval> IntervalSet::toVector() const {
