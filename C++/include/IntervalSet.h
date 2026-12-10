@@ -66,6 +66,13 @@ public:
 	 * */ 
 	IntervalSet(const IntervalSet& l);
 
+	/** Copy the intervals of l into this set. This is the same copy as the
+	 * copy constructor.
+	 * @param l IntervalSet to copy
+	 * @return this set
+	 */
+	IntervalSet& operator=(const IntervalSet& l);
+
 	/** Build an IntervalSet from the given vector */
 	explicit IntervalSet(const std::vector<Interval>& v);
 

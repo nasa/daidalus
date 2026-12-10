@@ -32,6 +32,14 @@ IntervalSet::IntervalSet(const IntervalSet& l) {
 	memcpy(r,l.r,sizeof(Interval)*length);
 }
 
+IntervalSet& IntervalSet::operator=(const IntervalSet& l) {
+	if (this != &l) {
+		length = l.length;
+		memcpy(r,l.r,sizeof(Interval)*length);
+	}
+	return *this;
+}
+
 IntervalSet::IntervalSet(const std::vector<Interval>& v) {//: error("IntervalSet") {
 	if (v.size() > (std::vector<Interval>::size_type) max_intervals) {
 		std::cout << "ERROR: IntervalSet is full, fixing this requires a recompile" << endl;
