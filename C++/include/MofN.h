@@ -33,11 +33,6 @@ public:
   MofN();
 
   /*
-   * Creates a copy of M of N object
-   */
-  MofN(const MofN& mofn);
-
-  /*
    * Reset M of N object with a given initial value
    */
   void reset(int val=-1);
