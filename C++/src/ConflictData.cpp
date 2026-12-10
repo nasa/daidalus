@@ -37,7 +37,7 @@ const ConflictData& ConflictData::EMPTY() {
 }
 
 ConflictData::ConflictData(const LossData& ld, double t_crit, double d_crit, const Vect3& s, const Vect3& v) :
-              LossData(ld),
+              LossData(ld.getTimeIn(), ld.getTimeOut()),
               time_crit(t_crit),
               dist_crit(d_crit),
               s_(s),
