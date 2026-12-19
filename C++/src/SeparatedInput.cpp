@@ -529,6 +529,12 @@ vector<string> SeparatedInput::processQuotes(const string& str) const {
 	split2.push_back(quoteCharacter);
 
 	vector<string> fields_i = split_string_empty(str, split1);
+	// As Java's str.split("[q][q]"): if there is a doubled quote, empty fields at the end are removed.
+	if (fields_i.size() > 1) {
+		while (!fields_i.empty() && fields_i.back().empty()) {
+			fields_i.pop_back();
+		}
+	}
 	for (unsigned long i=0; i<fields_i.size(); i++) {
 	    string str_i = fields_i[i];
 		//fpln("X"+str_i);
