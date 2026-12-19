@@ -132,14 +132,14 @@ const std::string& SeparatedInput::getColumnDelimiters() const {
 
 void SeparatedInput::setFixedColumn(const string& widths, const string& nameList, const string& unitList) {
 	try {
-		vector<string> fields = split(widths, ",");
+		vector<string> fields = split_regex(widths, ",");
 
 		width_int = vector<int>(fields.size());
 		for (unsigned int i = 0; i < fields.size(); i++) {
 			width_int[i] = parseInt(fields[i]);
 		}
 
-		fields = split(nameList,",");
+		fields = split_regex(nameList,",");
 		if (width_int.size() != fields.size()) {
 			throw 1;
 		}
@@ -148,7 +148,7 @@ void SeparatedInput::setFixedColumn(const string& widths, const string& nameList
 			header_str[i] = fields[i];
 		}
 
-		fields = split(unitList,",");
+		fields = split_regex(unitList,",");
 		if (width_int.size() != fields.size()) {
 			throw 2;
 		}

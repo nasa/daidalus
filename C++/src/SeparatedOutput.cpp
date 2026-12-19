@@ -378,7 +378,7 @@ namespace larcfm {
     * Add the following line to the comments.
     */
    void SeparatedOutput::addComment(const std::string& c) {
-		std::vector<std::string> tmparray = split(c, "\n");
+		std::vector<std::string> tmparray = split_regex(c, "\n");
 		std::vector<std::string>::const_iterator tmp;
 		for (tmp = tmparray.begin(); tmp != tmparray.end(); ++tmp) {
 			comments.push_back(*tmp);

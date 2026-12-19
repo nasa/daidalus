@@ -541,7 +541,7 @@ double Util::parse_time(const string& s) {
 	try {
 		double tm = -1.0;
 		string patternStr = "[:]";
-		vector<std::string> fields2 = split(s, patternStr);
+		vector<std::string> fields2 = split_regex(s, patternStr);
 		if (fields2.size() >= 3) {
 			tm = parse_double(fields2[2]) + 60 * parse_double(fields2[1]) + 3600 * parse_double(fields2[0]); // hrs:min:sec
 		} else if (fields2.size() == 2) {
