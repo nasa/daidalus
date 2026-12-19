@@ -13,6 +13,7 @@
  */
 
 #include "CDCylinder.h"
+#include "Util.h"
 #include "LossData.h"
 #include "LossData.h"
 #include "ConflictData.h"
@@ -209,8 +210,8 @@ bool CDCylinder::equals(const Detection3D& det) const {
   if (!larcfm::equals(getCanonicalClassName(), det.getCanonicalClassName())) return false;
   if (!larcfm::equals(id,det.getIdentifier())) return false;
   const CDCylinder& cd = (CDCylinder&)det;
-  if (D_ != cd.D_) return false;
-  if (H_ != cd.H_) return false;
+  if (!Util::same_bits(D_, cd.D_)) return false; // the test of the Java equals()
+  if (!Util::same_bits(H_, cd.H_)) return false;
   return true;
 }
 
