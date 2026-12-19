@@ -88,12 +88,12 @@ double Vect3::operator * (const Vect3& v) const { // Dot product
 	return dot(v.x(),v.y(),v.z());
 }
 
-bool Vect3::operator == (const Vect3& v) const {  // strict equality
-	return x() == v.x() && y() == v.y() && z() == v.z();
+bool Vect3::operator == (const Vect3& v) const {  // strict equality, as the Java equals()
+	return Util::same_bits(x(), v.x()) && Util::same_bits(y(), v.y()) && Util::same_bits(z(), v.z());
 }
 
 bool Vect3::operator != (const Vect3& v) const {  // strict disequality
-	return x() !=v.x() || y() !=v.y() || z() != v.z();
+	return !(*this == v);
 }
 
 Vect3 Vect3::Hat() const {
