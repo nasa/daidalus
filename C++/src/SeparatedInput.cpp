@@ -25,6 +25,7 @@
 #include <map>
 #include <stdexcept>
 #include <algorithm>
+#include <regex>
 
 namespace larcfm {
 
@@ -122,7 +123,13 @@ SeparatedInput& SeparatedInput::operator=(const SeparatedInput& x) {
 
 
 void SeparatedInput::setColumnDelimiters(const std::string& delim) {
-	patternStr = delim;
+	try {
+		split_regex("This is a test", delim);  // ignore output, just checking for an exception
+		patternStr = delim;
+	} catch (std::regex_error const&) {
+		error.addWarning("invalid delimiter string: "+delim+" retained original: "+patternStr);
+		// ignore the attempt to set an invalid delimiter string
+	}
 }
 
 const std::string& SeparatedInput::getColumnDelimiters() const {
