@@ -452,14 +452,30 @@ std::string ParameterData::toParameterList(const std::string& separator) const {
 	return ret;
 }
 
+// The characters that Java's String.trim removes: every character from '\0' to ' '.
+static std::string java_trim_chars() {
+	std::string chars;
+	for (int c = 0; c <= ' '; c++) {
+		chars += static_cast<char>(c);
+	}
+	return chars;
+}
+
 bool ParameterData::parseParameterList(const std::string& separator,  std::string line) {
 	std::string sep = separator;
 	if (separator.length() < 1) {
 		sep = defaultEntrySeparator;
 	}
 	bool status = true;
-	trim(line);
-	std::vector<std::string> s = split(line, sep);
+	trim(line, java_trim_chars());
+	// As Java's line.split(Pattern.quote(sep)): sep is one string, not a list of characters,
+	// and if sep occurs, empty fields at the end are removed.
+	std::vector<std::string> s = split_string_empty(line, sep);
+	if (s.size() > 1) {
+		while (!s.empty() && s.back().empty()) {
+			s.pop_back();
+		}
+	}
 	for (int i = 0; i < (int) s.size(); i++) {
 		std::string def = s[i];
 		if (def.length() > 3) { // minimum possible length for a parameter definition
