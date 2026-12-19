@@ -85,7 +85,8 @@ public:
   /** The dot product of this vector and the parameter */
   double operator * (const Vect4& v) const; // Dot product
   
-  /** Are these two vectors equal? */
+  /** Are these two vectors equal? The test is the test of the Java equals():
+   * a NaN component is equal to a NaN component, and 0.0 is not equal to -0.0. */
   bool operator == (const Vect4& v) const;
   /** Are these two vectors unequal? */
   bool operator != (const Vect4& v) const;
