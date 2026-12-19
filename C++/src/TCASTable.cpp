@@ -760,12 +760,14 @@ bool TCASTable::contains(const TCASTable& tab) const {
 bool TCASTable::equals(const TCASTable& t) const {
   if (levels_.size() != t.levels_.size()) return false;
   for (int i=0; i <= (int) levels_.size(); i++) {
-    if (i < (int) levels_.size() && levels_[i] != t.levels_[i]) return false;
-    if (TAU_[i] != t.TAU_[i]) return false;
-    if (TCOA_[i] != t.TCOA_[i]) return false;
-    if (DMOD_[i] != t.DMOD_[i]) return false;
-    if (ZTHR_[i] != t.ZTHR_[i]) return false;
-    if (HMD_[i] != t.HMD_[i]) return false;
+    // The test of the Java equals() (List.equals of Double values): a NaN
+    // value is equal to a NaN value, and 0.0 is not equal to -0.0.
+    if (i < (int) levels_.size() && !Util::same_bits(levels_[i], t.levels_[i])) return false;
+    if (!Util::same_bits(TAU_[i], t.TAU_[i])) return false;
+    if (!Util::same_bits(TCOA_[i], t.TCOA_[i])) return false;
+    if (!Util::same_bits(DMOD_[i], t.DMOD_[i])) return false;
+    if (!Util::same_bits(ZTHR_[i], t.ZTHR_[i])) return false;
+    if (!Util::same_bits(HMD_[i], t.HMD_[i])) return false;
   }
   return HMDFilter_ == t.HMDFilter_;
 }
