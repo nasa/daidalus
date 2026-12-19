@@ -84,6 +84,15 @@ vector<string> split_empty(const string& str,const string& delimiters) {
 
 vector<string> split_string_empty(const string& str,const string& delimiter) {
 	vector<string> tokens;
+	if (delimiter.empty()) {
+		// Same result as Java's str.split("", -1): one field for each character, then
+		// an empty field at the end. An empty str gives one empty field.
+		for (string::size_type i = 0; i < str.size(); i++) {
+			tokens.push_back(str.substr(i, 1));
+		}
+		tokens.push_back("");
+		return tokens;
+	}
 	string::size_type lastPos = 0; //str.find_first_not_of(delimiters, 0);
 	string::size_type pos     = str.find(delimiter, lastPos);
 	while (string::npos != pos) {

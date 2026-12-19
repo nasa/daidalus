@@ -31,10 +31,15 @@ namespace larcfm {
   std::vector<std::string> split(const std::string& str,const std::string& delimiters);
   
   
-  /** return a vector of strings, split from a list of delimiters in str. Allows empty strings */
+  /** return a vector of strings, split from a list of delimiters in str. Allows empty strings.  If the delimiters are
+   * "abc", this function gives the same result as Java's str.split("[abc]", -1): each delimiter ends a field, and
+   * empty fields are kept, also at the end. */
   std::vector<std::string> split_empty(const std::string& str,const std::string& delimiters);
 
-  /** return a vector of strings, split from str based on the string. Allows empty strings */
+  /** return a vector of strings, split from str based on the string. Allows empty strings.  This function gives the
+   * same result as Java's str.split(Pattern.quote(delimiter), -1): each occurrence of the whole delimiter ends a
+   * field, and empty fields are kept, also at the end.  An empty delimiter gives one field for each character, then
+   * an empty field. */
   std::vector<std::string> split_string_empty(const std::string& str,const std::string& delimiter);
 
   /** return a vector of strings, split from str based on the pattern given as a regular expression.  This
