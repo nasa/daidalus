@@ -19,9 +19,8 @@
 #include <iostream>
 #include <algorithm>
 #include <string.h>
-#if defined(_MSC_VER)
 #include <regex>
-#else
+#if !defined(_MSC_VER)
 #include <regex.h>
 #endif
 
@@ -90,107 +89,164 @@ vector<string> split_string_empty(const string& str,const string& delimiter) {
 }
 
 
-#if defined(_MSC_VER)
-vector<string> split_regex(const std::string& s, const std::string& rgx_str) {
-	std::vector<std::string> elems;
-	size_t index = 0;
-	//size_t last = 0;
-	std::string xs = s;
-
-	//fpln("Hello "+s+" X"+rgx_str+"X");
-	try {
-		std::regex rgx(rgx_str);
-		std::smatch sm;
-		while (std::regex_search(xs, sm, rgx)) {
-			//fpln("E" + xs.substr(0, sm.position()) + "E");
-			elems.push_back(xs.substr(0, sm.position()));
-			//last = sm.position()+sm.length();
-			xs = sm.suffix().str();
+// Rewrite the anchors of an ECMAScript expression so that they mean what they mean in
+// a Java expression (without MULTILINE):
+// - '$' matches at the end, and also before a line terminator (\n, \r or \r\n) at the end.
+//   Java does not match '$' between the \r and the \n of a final \r\n: endsWithCrLf tells
+//   that the string ends with \r\n, so that the rewrite can leave out that position.
+// - '^' matches only at the start of the whole string. When atStart is false, the search
+//   begins after the start, so '^' must not match: it becomes an expression that never matches.
+// A '^' or '$' after a backslash or in a character class is not an anchor and does not change.
+static string java_anchors(const string& rgx, bool atStart, bool endsWithCrLf) {
+	string out;
+	bool inClass = false;
+	for (string::size_type i = 0; i < rgx.size(); i++) {
+		const char c = rgx[i];
+		if (c == '\\' && i + 1 < rgx.size()) {
+			out += c;
+			out += rgx[++i];
+		} else if (inClass) {
+			out += c;
+			if (c == ']') {
+				inClass = false;
+			}
+		} else if (c == '[') {
+			out += c;
+			inClass = true;
+		} else if (c == '$') {
+			out += endsWithCrLf ? "(?=(?:\\r\\n)?$)" : "(?=[\\n\\r]?$)";
+		} else if (c == '^' && !atStart) {
+			out += "(?!)";
+		} else {
+			out += c;
 		}
 	}
-	catch (std::regex_error& e) {
-		fpln("Could not compile regex " + Fmi(e.code()) + "\n");
-		return elems;
-	}
-	//something let on the end, then add it here.
-	if (index < xs.size()) {
-		elems.push_back(xs.substr(index, (xs.size()-index)));
-	}
-	if (index == xs.size()) {
-		elems.push_back("");
-	}
+	return out;
+}
 
+// True if rgx has '\b' or '\B'. (In a character class, "\b" is a backspace: this
+// function also says true then. That costs time, but the result stays correct.)
+static bool has_word_boundary(const string& rgx) {
+	for (string::size_type i = 0; i + 1 < rgx.size(); i++) {
+		if (rgx[i] == '\\') {
+			if (rgx[i + 1] == 'b' || rgx[i + 1] == 'B') {
+				return true;
+			}
+			i++;
+		}
+	}
+	return false;
+}
+
+// True if rgx matches the empty string at the end of s (s is not empty), after the last
+// character of s. regex_search cannot tell this with all libraries: when libc++ tries a
+// match at the end of the range, it does not look at the character before it, so '\b'
+// does not match at the end and '\B' can match there. This search starts at the last
+// character and consumes it first.
+static bool matches_empty_at_end(const string& s, const string& rgx) {
+	const std::regex lastAndRgx("[\\s\\S](?:" + rgx + ")");
+	const string::size_type from = s.size() - 1;
+	std::regex_constants::match_flag_type flags = std::regex_constants::match_continuous;
+	if (from > 0) {
+		flags |= std::regex_constants::match_prev_avail;
+	}
+	std::smatch m;
+	return std::regex_search(s.begin() + from, s.end(), m, lastAndRgx, flags);
+}
+
+// Same result as Java's s.split(rgx_str, limit), that is, Pattern.split(s, limit):
+// - each match of the regular expression ends a field;
+// - a zero-width match at the start of s does not give an empty first field;
+// - after a zero-width match, the next search starts one character later;
+// - if nothing matches, the result is s alone (also when s is empty);
+// - if limit > 0, there are at most limit fields, and the last field is the
+//   rest of s, from the end of the last match that was used;
+// - if limit is 0, empty fields at the end are removed;
+// - if limit < 0, all the fields are kept.
+// The regular expression uses the ECMAScript grammar of std::regex. For the
+// expressions that both grammars accept with the same meaning, the fields are
+// the same as in Java. A malformed expression throws std::regex_error, as Java
+// throws PatternSyntaxException.
+vector<string> split_regex(const string& s, const string& rgx_str, int limit) {
+	const bool endsWithCrLf = s.size() >= 2 && s.compare(s.size() - 2, 2, "\r\n") == 0;
+	const std::regex rgxAtStart(java_anchors(rgx_str, true, endsWithCrLf)); // for the search from index 0
+	const string rgxLaterStr = java_anchors(rgx_str, false, endsWithCrLf);
+	const std::regex rgxLater(rgxLaterStr);  // for the searches after index 0
+	// With '\b' or '\B', the search does not decide a match at the end of s (see matches_empty_at_end).
+	const bool checkEnd = s.size() > 0 && has_word_boundary(rgx_str);
+	const bool limited = limit > 0;
+	const string::size_type maxFields = limited ? static_cast<string::size_type>(limit) : 0;
+	vector<string> elems;
+	const string::size_type length = s.size();
+	string::size_type index = 0;                // start of the next field
+	string::size_type prevStart = string::npos; // previous match (none yet)
+	string::size_type prevEnd = 0;
+	for (;;) {
+		string::size_type from = prevEnd;
+		if (from == prevStart) {
+			from++; // the previous match was empty
+		}
+		if (from > length) {
+			break;
+		}
+		std::smatch m;
+		// After index 0, '\b' must see the character before 'from' (match_prev_avail), as in Java.
+		const bool atStart = (from == 0);
+		const std::regex_constants::match_flag_type flags =
+				atStart ? std::regex_constants::match_default : std::regex_constants::match_prev_avail;
+		bool found = std::regex_search(s.begin() + from, s.end(), m, atStart ? rgxAtStart : rgxLater, flags);
+		string::size_type mStart = found ? from + m.position(0) : length;
+		string::size_type mEnd = found ? mStart + m.length(0) : length;
+		if (checkEnd && (!found || mStart == length)) {
+			// a match at the end, if any, is empty: matches_empty_at_end decides it
+			found = matches_empty_at_end(s, rgxLaterStr);
+			mStart = length;
+			mEnd = length;
+		}
+		if (!found) {
+			break;
+		}
+		prevStart = mStart;
+		prevEnd = mEnd;
+		if (!limited || elems.size() + 1 < maxFields) {
+			if (index == 0 && mStart == 0 && mEnd == 0) {
+				continue; // no empty first field for a zero-width match at the start
+			}
+			elems.push_back(s.substr(index, mStart - index));
+			index = mEnd;
+		} else {
+			// the last field: the rest of s
+			elems.push_back(s.substr(index));
+			index = mEnd;
+			break;
+		}
+	}
+	if (index == 0) {
+		return vector<string>(1, s);
+	}
+	if (!limited || elems.size() < maxFields) {
+		elems.push_back(s.substr(index));
+	}
+	if (limit == 0) {
+		while (!elems.empty() && elems.back().empty()) {
+			elems.pop_back();
+		}
+	}
 	return elems;
 }
 
+vector<string> split_regex(const string& s, const string& rgx_str) {
+	return split_regex(s, rgx_str, 0);
+}
 
+
+#if defined(_MSC_VER)
 bool matches(const string& s, const string& rgx_str) {
 	std::regex rgx(rgx_str);
 	return regex_match(s, rgx);
 }
 
 #else
-	vector<string> split_regex(const std::string& s, const std::string& rgx_str) {
-		std::vector<std::string> elems;
-
-		int reti;
-		regex_t rgx;
-		reti = regcomp(&rgx, rgx_str.c_str(), REG_EXTENDED);
-		if (reti != 0) {
-			fdln("Could not compile regex\n");
-		}
-
-		/* Execute regular expression */
-		char between[100];
-		int numchars;
-		regmatch_t matchptr[1];
-		int count = 0;
-		const int length = s.size();
-		const char* cstr = s.c_str();
-		//fpln("regex str="+rgx_str);
-		//fpln("split_regex s.size()="+Fm2(length));
-		while (count < length) {
-			//string m2(cstr+count);
-			//fpln("str = "+m2);
-			//fpln("count = "+Fm2(count));
-			reti = regexec(&rgx, cstr+count, 1, matchptr, 0);
-			if (!reti) {
-				numchars = matchptr[0].rm_so;
-				//fpln("l2 numchars="+Fm2(numchars));
-				strncpy(between,cstr+count,numchars);
-				between[numchars] = '\0';
-				string m1(between);
-				elems.push_back(m1);
-				//fpln("match1="+m1);
-
-				count = count + matchptr[0].rm_eo;
-
-				if (count == length) {
-					elems.push_back("");
-				}
-			} else if (reti == REG_NOMATCH) {
-				numchars = length - count;
-				strncpy(between,cstr+count,numchars);
-				between[numchars] = '\0';
-				string m1(between);
-				elems.push_back(m1);
-				//fpln("match2="+m1);
-
-				count = s.size();
-			} else {
-				regerror(reti, &rgx, between, sizeof(between));
-				//string m1(between);
-				//fdln("Regex match failed: "+m1);
-			}
-
-		}
-
-		//fpln("split_regex done!");
-		regfree(&rgx);
-		return elems;
-
-	}
-
 	bool matches(const string& s, const string& rgx_str) {
 		int reti;
 		regex_t rgx;

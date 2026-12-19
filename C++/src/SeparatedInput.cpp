@@ -545,7 +545,7 @@ vector<string> SeparatedInput::processQuotes(const string& str) const {
 						//fpln("  ZZ"+str_j+"ZZ");
 						temp = temp + str_j;
 					} else {
-						vector<string> fields_k = split_regex(str_j,patternStr);
+						vector<string> fields_k = split_regex(str_j,patternStr,-1);
 						for (unsigned long k=0; k<fields_k.size(); k++) {
 							string str_k = fields_k[k];
 							temp = temp + str_k;

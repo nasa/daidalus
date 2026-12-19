@@ -35,8 +35,17 @@ namespace larcfm {
   /** return a vector of strings, split from str based on the string. Allows empty strings */
   std::vector<std::string> split_string_empty(const std::string& str,const std::string& delimiter);
 
-  /** return a vector of strings, split from str based on the pattern given as a regular expression. */
+  /** return a vector of strings, split from str based on the pattern given as a regular expression.  This
+   * function gives the same result as Java's str.split(pattern) for the expressions that the ECMAScript grammar
+   * of std::regex and Java's grammar read the same way: empty fields at the end are removed.  A malformed
+   * expression throws std::regex_error. */
   std::vector<std::string> split_regex(const std::string& str,const std::string& delimiters);
+
+  /** return a vector of strings, split from str based on the pattern given as a regular expression.  This
+   * function gives the same result as Java's str.split(pattern, limit): if limit > 0, there are at most limit
+   * fields; if limit is 0, empty fields at the end are removed; if limit < 0, all the fields are kept.  A
+   * malformed expression throws std::regex_error. */
+  std::vector<std::string> split_regex(const std::string& str,const std::string& delimiters, int limit);
 
   bool matches(const std::string& s, const std::string& rgx_str);
 
