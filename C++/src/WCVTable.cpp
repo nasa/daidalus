@@ -7,6 +7,7 @@
 
 #include "Units.h"
 #include "WCVTable.h"
+#include "Util.h"
 #include "format.h"
 #include "ParameterData.h"
 #include "DaidalusParameters.h"
@@ -208,10 +209,12 @@ std::string WCVTable::getUnits(const std::string& key) const {
 }
 
 bool WCVTable::equals(const WCVTable& t) const {
-  if (DTHR != t.DTHR) return false;
-  if (ZTHR != t.ZTHR) return false;
-  if (TTHR != t.TTHR) return false;
-  if (TCOA != t.TCOA) return false;
+  // The test of the Java equals(): a NaN value is equal to a NaN value,
+  // and 0.0 is not equal to -0.0.
+  if (!Util::same_bits(DTHR, t.DTHR)) return false;
+  if (!Util::same_bits(ZTHR, t.ZTHR)) return false;
+  if (!Util::same_bits(TTHR, t.TTHR)) return false;
+  if (!Util::same_bits(TCOA, t.TCOA)) return false;
   return true;
 }
 
