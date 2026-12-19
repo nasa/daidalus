@@ -11,6 +11,7 @@
  */
 
 #include "LatLonAlt.h"
+#include "Util.h"
 #include "Units.h"
 #include "GreatCircle.h"
 #include "string_util.h"
@@ -31,12 +32,12 @@ LatLonAlt::LatLonAlt() :
 					alt_(0) {
 }
 
-bool LatLonAlt::operator == (const LatLonAlt& v) const {
-	return lat_ == v.lat_ && lon_ == v.lon_ && alt_ == v.alt_;
+bool LatLonAlt::operator == (const LatLonAlt& v) const {  // as the Java equals()
+	return Util::same_bits(lat_, v.lat_) && Util::same_bits(lon_, v.lon_) && Util::same_bits(alt_, v.alt_);
 }
 
 bool LatLonAlt::operator != (const LatLonAlt& v) const {
-	return lat_ != v.lat_ || lon_ != v.lon_ || alt_ != v.alt_;
+	return !(*this == v);
 }
 
 bool LatLonAlt::equals(const LatLonAlt& a) const {
