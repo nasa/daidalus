@@ -25,7 +25,9 @@
 namespace larcfm {
 
   /** return a vector of strings, split from a list of delimiters in str.  The pattern is not a regular expression, instead
-   * it is a delimiter represented as a string.    */
+   * it is a list of single character delimiters.  If the delimiters are "abc", this function gives the same result as
+   * Java's str.split("[abc]+"): a run of delimiters at the start gives an empty first field, a string with no
+   * delimiter gives the string alone, and empty fields at the end are removed. */
   std::vector<std::string> split(const std::string& str,const std::string& delimiters);
   
   
