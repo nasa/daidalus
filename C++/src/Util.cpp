@@ -475,7 +475,7 @@ double Util::turnDelta(double alpha, double beta, int dir) {
 bool Util::is_double(const string& str) {
 	std::string sb(str);
 	trim(sb," \t");
-	std::regex numre("^-?[0-9]*(\\.[0-9]*)?$");
+	std::regex numre("^-?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)$");
 	return std::regex_match(sb, numre);
 }
 
@@ -488,7 +488,7 @@ bool Util::is_double(const string& str) {
 
 	trim(sb," \t");
 
-	reti = regcomp(&regex, "^-?[0-9]*(\\.[0-9]*)?$", REG_EXTENDED);
+	reti = regcomp(&regex, "^-?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)$", REG_EXTENDED);
 	if (reti != 0) {
 		fdln("Could not compile regex\n");
 	}
