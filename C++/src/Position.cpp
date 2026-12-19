@@ -109,17 +109,19 @@ bool Position::almostEquals2D(const Position& pp, double epsilon_horiz) const {
 	}
 }
 
-bool Position::operator == (const Position& v) const {  // strict equality
-	return s3.x() == v.s3.x() && s3.y() == v.s3.y() && s3.z() == v.s3.z() && 
-			latlon == v.latlon && ll.lat() == v.ll.lat() && ll.lon() == v.ll.lon() && 
-			ll.alt() == v.ll.alt();
+bool Position::operator == (const Position& v) const {  // strict equality, as the Java equals()
+	// In Java, Position.INVALID is not equal to any position, not even to itself. C++ code
+	// copies INVALID(), so a position with the same fields as INVALID() counts as INVALID().
+	const Position& inv = INVALID();
+	if (latlon == inv.latlon && ll == inv.ll && s3 == inv.s3) {
+		return false;
+	}
+	return latlon == v.latlon && ll == v.ll && s3 == v.s3;
 }
 
 
 bool Position::operator != (const Position& v) const {  // strict disequality
-	return s3.x() != v.s3.x() || s3.y() != v.s3.y() || s3.z() != v.s3.z() || 
-		   	latlon != v.latlon || ll.lat() != v.ll.lat() || ll.lon() != v.ll.lon() || 
-			ll.alt() != v.ll.alt();
+	return !(*this == v);
 }
 
 bool Position::isInvalid() const {
