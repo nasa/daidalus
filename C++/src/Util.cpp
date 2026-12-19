@@ -83,6 +83,17 @@ bool Util::almost_leq(double a, double b) {
 }
 
 // This assumes that a INT64FM is 64 bits, same as a double
+bool Util::same_bits(double a, double b) {
+	if (a != a || b != b) {
+		return a != a && b != b;
+	}
+	INT64FM aInt;
+	INT64FM bInt;
+	memcpy(&aInt, &a, sizeof(a));
+	memcpy(&bInt, &b, sizeof(b));
+	return aInt == bInt;
+}
+
 bool Util::almost_equals(double a, double b, INT64FM maxUlps) {
 	if (a == b) { // if two numbers are equal, then the are almost_equal
 		return true;

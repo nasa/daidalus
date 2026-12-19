@@ -216,6 +216,17 @@ public:
 	 */
 	static bool almost_equals(double a, double b, INT64FM maxUlps);
 
+	/**
+	 * Returns true if a and b are equal with the test of the Java equals()
+	 * methods, Double.doubleToLongBits(a) == Double.doubleToLongBits(b):
+	 * a NaN is equal to a NaN, and 0.0 is not equal to -0.0.
+	 *
+	 * @param a one number
+	 * @param b another number
+	 * @return true, if a and b have the same bits, or both are NaN
+	 */
+	static bool same_bits(double a, double b);
+
 	/** Are these two numbers almost equal, given the PRECISION_DEFAULT
 	 *
 	 * @param a one number

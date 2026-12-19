@@ -15,7 +15,6 @@
 #include "format.h"
 #include "Constants.h"
 #include <cmath>
-#include <cstring>
 #include <sstream>
 
 using namespace larcfm;
@@ -32,21 +31,8 @@ Interval::Interval(){
 	up = -1.0;
 }
 
-// The same test as Double.doubleToLongBits(a) == Double.doubleToLongBits(b)
-// in Java: every NaN is equal to every NaN, and 0.0 is not equal to -0.0.
-static bool sameBits(double a, double b) {
-	if (a != a || b != b) {
-		return a != a && b != b;
-	}
-	INT64FM aInt;
-	INT64FM bInt;
-	memcpy(&aInt, &a, sizeof(a));
-	memcpy(&bInt, &b, sizeof(b));
-	return aInt == bInt;
-}
-
 int Interval::operator==(const Interval& p) const {
-	return sameBits(low, p.low) && sameBits(up, p.up);
+	return Util::same_bits(low, p.low) && Util::same_bits(up, p.up);
 }
 
 std::string Interval::toString() const {
