@@ -913,7 +913,7 @@ public final class Units {
 			addUnit("in", in, "m");
 			addUnit("yard", 3.0, "ft");
 			addUnit("NM", NM, "m");
-			addSimilarUnit("nm", "NM");  // TODO: this should be removed. Do not add nm, nm means nanometers, not nautical miles
+			addSimilarUnit("nm", "NM");  // TODO: this should be removed. "nm" is accepted as nautical miles (in SI, nm means nanometers)
 			addSimilarUnit("nmi", "NM");
 			addUnit("mi", mi, "m");
 			addSimilarUnit("metre", "m");
