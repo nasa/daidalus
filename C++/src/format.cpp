@@ -19,6 +19,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <vector>
 #include <map>
 
@@ -161,6 +162,46 @@ string FmPrecision(double v, int precision, bool includeTrailingZeros) {
 	return str;
 }
 
+// buf has the form [-]d.ddde[+-]xx, with the given number of digits. Change buf to
+// the decimal with the same number of digits that is one unit in the last digit
+// larger in magnitude (up true) or smaller in magnitude (up false). Return its value.
+static double fm_other_side(char* buf, int digits, bool up) {
+	char* p = buf[0] == '-' ? buf + 1 : buf;
+	bool negative = p != buf;
+	if (negative) {
+		up = !up;
+	}
+	char* e = std::strchr(p, 'e');
+	unsigned long long m = 0;
+	for (char* c = p; c < e; c++) {
+		if (*c != '.') {
+			m = m * 10 + (unsigned long long)(*c - '0');
+		}
+	}
+	int exponent = std::atoi(e + 1);
+	unsigned long long low = 1;
+	for (int i = 1; i < digits; i++) {
+		low *= 10;
+	}
+	if (up) {
+		m++;
+		if (m == low * 10) {
+			m = low;
+			exponent++;
+		}
+	} else {
+		m--;
+		if (m < low) {
+			m = low * 10 - 1;
+			exponent--;
+		}
+	}
+	char tmp[32];
+	std::snprintf(tmp, sizeof(tmp), "%llu", m);
+	std::snprintf(p, 31 - (p - buf), "%c.%se%+03d", tmp[0], tmp + 1, exponent);
+	return std::strtod(buf, NULL);
+}
+
 string FmDouble(double v) {
 	if (ISNAN(v)) {
 		return "NaN";
@@ -172,12 +213,16 @@ string FmDouble(double v) {
 		return std::signbit(v) ? "-0.0" : "0.0";
 	}
 	// Find the shortest decimal (2 to 17 significant digits) that reads back as v.
-	// printf rounds correctly, so each try gives the decimal of that length that is
-	// nearest to v. Java uses the same rule.
+	// If two decimals of that length read back, use the one nearer to v. Java uses
+	// the same rule. printf rounds correctly, so each try gives the decimal of that
+	// length that is nearest to v. When v is a power of two, the decimals that read
+	// back are not centered on v. Then the nearest decimal can fail while the
+	// decimal of the same length on the other side of v reads back.
 	char buf[32];
 	for (int digits = 2; digits <= 17; digits++) {
 		std::snprintf(buf, sizeof(buf), "%.*e", digits - 1, v);
-		if (std::strtod(buf, NULL) == v) {
+		double r = std::strtod(buf, NULL);
+		if (r == v || (digits < 17 && fm_other_side(buf, digits, r < v) == v)) {
 			break;
 		}
 	}
