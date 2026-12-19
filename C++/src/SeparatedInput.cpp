@@ -413,10 +413,10 @@ int SeparatedInput::lineNumber() const {
 }
 
 bool SeparatedInput::process_preamble(const string& str) {
-	vector<string> fields = split(str, "=");   // C++ version of split doesn't need the "-2" parameter that java needs.
+	vector<string> fields = split_regex(str, "=", 2); // as Java's str.split("=",2): the value is all the text after the first "="
 
 	// parameter keys are lower case only
-	if (fields.size() >= 2	&& fields[0].length() > 0) {
+	if (fields.size() == 2 && fields[0].length() > 0) {
 		string id = fields[0];
 		trim(id, " \t");
 		if ( ! caseSensitive)
@@ -424,9 +424,6 @@ bool SeparatedInput::process_preamble(const string& str) {
 
 		// string value
 		string strv = fields[1];
-		for (unsigned int i = 2; i < fields.size(); i++) {
-			strv += "=" + fields[i];
-		} // values become a space-delineated list string
 
 		parameters.set(id, strv);
 
