@@ -368,7 +368,7 @@ Horizontal Horizontal::opt_trk_gs_vertical(const Vect2& s,const Vect2& vo,const 
   if (Delta(s,v,D) > 0) {
     double td = Theta_D(s,v,dir,D);
     if (td > 0) {
-      Vect2 p = s.AddScal(td, s); //s + v*td;
+      Vect2 p = s.AddScal(td, v); //s + v*td;
       return opt_trk_gs_dot(p*th,vo,vi,sq(D)-s*p);
     }
   }
