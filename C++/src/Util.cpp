@@ -529,7 +529,8 @@ double Util::decimalDegrees(const std::string& degMinSec) {
 	// as in Java's LatLonAlt.parse_degrees.
 	vector<std::string> dms = split_regex(degMinSec,":");
 	double degrees = dms.size() >= 1 ? parse_double(dms[0]) : 0.0;
-	int sgn = Util::sign(degrees);
+	// "-0" parses as negative zero, for which Util::sign returns +1, so read the sign bit.
+	int sgn = std::signbit(degrees) ? -1 : 1;
 	double minutes = dms.size() >= 2 ? parse_double(dms[1]) : 0.0;
 	double seconds = dms.size() >= 3 ? parse_double(dms[2]) : 0.0;
 	return sgn*(std::abs(degrees) + minutes/60+ seconds/3600);

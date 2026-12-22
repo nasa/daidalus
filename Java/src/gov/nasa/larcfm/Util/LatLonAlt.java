@@ -511,7 +511,8 @@ public final class LatLonAlt {
 
 		if (dms.length >= 1) {
 			degrees = Util.parse_double(dms[0]);
-			sgn = Util.sign(degrees);
+			// "-0" parses as negative zero, for which Util.sign returns +1, so read the sign bit.
+			sgn = Double.doubleToRawLongBits(degrees) < 0 ? -1 : 1;
 			if (dms.length >= 2) {
 				minutes = Util.parse_double(dms[1]);
 				if (dms.length >= 3) {
