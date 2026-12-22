@@ -22,11 +22,6 @@
 #include <stdexcept>
 #include <cstdlib>
 #include <clocale>
-#if defined(_MSC_VER)
-#include <regex>
-#else
-#include <regex.h>
-#endif
 //#include <dirent.h>
 
 
@@ -503,34 +498,6 @@ int Util::parse_int(const string& str) {
 }
 
 
-#if defined(_MSC_VER)
-bool Util::is_double(const string& str) {
-	std::string sb(str);
-	trim(sb," \t");
-	std::regex numre("^-?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)$");
-	return std::regex_match(sb, numre);
-}
-
-#else
-bool Util::is_double(const string& str) {
-
-	string sb(str);
-	regex_t regex;
-	int reti;
-
-	trim(sb," \t");
-
-	reti = regcomp(&regex, "^-?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)$", REG_EXTENDED);
-	if (reti != 0) {
-		fdln("Could not compile regex\n");
-	}
-
-	/* Execute regular expression */
-	reti = regexec(&regex, sb.c_str(), 0, NULL, 0);
-	regfree(&regex);
-	return !reti;
-}
-#endif
 
 namespace {
 
@@ -605,6 +572,12 @@ bool java_double(const std::string& str, double& value) {
 	return true;
 }
 
+}
+
+bool Util::is_double(const string& str) {
+	// As the Java version: Double.parseDouble reads the string, and the value is not NaN.
+	double d;
+	return java_double(str, d) && !std::isnan(d);
 }
 
 double Util::parse_double(const string& str) {
