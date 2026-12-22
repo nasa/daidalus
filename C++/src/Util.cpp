@@ -20,6 +20,8 @@
 #include "format.h"
 #include "string_util.h"
 #include <stdexcept>
+#include <cstdlib>
+#include <clocale>
 #if defined(_MSC_VER)
 #include <regex>
 #else
@@ -530,15 +532,87 @@ bool Util::is_double(const string& str) {
 }
 #endif
 
-double Util::parse_double(const string& str) {
-	std::istringstream stream;
-	stream.str(str);
-	double d;
-	stream >> d;
-	if (stream.fail()) {
-		return 0.0;
+namespace {
+
+bool is_decimal_digit(char c) {
+	return c >= '0' && c <= '9';
+}
+
+bool is_hex_digit(char c) {
+	return is_decimal_digit(c) || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
+}
+
+/*
+ * Reads str as Java's Double.parseDouble does. Returns false for a string that
+ * Double.parseDouble refuses with a NumberFormatException. The accepted strings are:
+ * leading and trailing characters with a code of ' ' or less (String.trim removes
+ * them), an optional sign, then "NaN", "Infinity", a decimal number with an optional
+ * exponent, or a hexadecimal number with a binary exponent ("0x1.8p3"). A number can end with one
+ * of the suffixes f, F, d and D. The value is the correctly rounded double, as strtod
+ * gives it: an overflow gives an infinity, and an underflow gives a subnormal or a zero
+ * with the sign of the string.
+ */
+bool java_double(const std::string& str, double& value) {
+	size_t b = 0;
+	size_t e = str.size();
+	while (b < e && static_cast<unsigned char>(str[b]) <= ' ') ++b;
+	while (e > b && static_cast<unsigned char>(str[e-1]) <= ' ') --e;
+	const std::string s = str.substr(b, e-b);
+	const size_t n = s.size();
+	size_t i = 0;
+	bool negative = false;
+	if (i < n && (s[i] == '+' || s[i] == '-')) {
+		negative = s[i] == '-';
+		++i;
 	}
-	return d;
+	if (s.compare(i, std::string::npos, "NaN") == 0) {
+		value = std::numeric_limits<double>::quiet_NaN();
+		return true;
+	}
+	if (s.compare(i, std::string::npos, "Infinity") == 0) {
+		value = negative ? -std::numeric_limits<double>::infinity() : std::numeric_limits<double>::infinity();
+		return true;
+	}
+	const bool hex = i+1 < n && s[i] == '0' && (s[i+1] == 'x' || s[i+1] == 'X');
+	size_t j = hex ? i+2 : i;
+	size_t digits = 0;
+	while (j < n && (hex ? is_hex_digit(s[j]) : is_decimal_digit(s[j]))) { ++j; ++digits; }
+	if (j < n && s[j] == '.') {
+		++j;
+		while (j < n && (hex ? is_hex_digit(s[j]) : is_decimal_digit(s[j]))) { ++j; ++digits; }
+	}
+	if (digits == 0) return false;
+	// A hexadecimal number must have a binary exponent. A decimal number can have an exponent.
+	const bool has_exponent = j < n && (hex ? (s[j] == 'p' || s[j] == 'P') : (s[j] == 'e' || s[j] == 'E'));
+	if (hex && !has_exponent) return false;
+	if (has_exponent) {
+		++j;
+		if (j < n && (s[j] == '+' || s[j] == '-')) ++j;
+		size_t exponent_digits = 0;
+		while (j < n && is_decimal_digit(s[j])) { ++j; ++exponent_digits; }
+		if (exponent_digits == 0) return false;
+	}
+	std::string number = s.substr(0, j);
+	if (j < n && (s[j] == 'f' || s[j] == 'F' || s[j] == 'd' || s[j] == 'D')) ++j;
+	if (j != n) return false;
+	// strtod reads the decimal point of the current C locale (the locale that setlocale sets).
+	const char* point = std::localeconv()->decimal_point;
+	if (point != NULL && std::string(point) != "." && std::string(point) != "") {
+		size_t k = number.find('.');
+		if (k != std::string::npos) number.replace(k, 1, point);
+	}
+	value = std::strtod(number.c_str(), NULL);
+	return true;
+}
+
+}
+
+double Util::parse_double(const string& str) {
+	double d;
+	if (java_double(str, d)) {
+		return d;
+	}
+	return 0.0;
 }
 
 /**
