@@ -296,15 +296,12 @@ double SeparatedInput::getColumn(int i, double defaultValue, bool verbose) const
 		if (verbose) error.addWarning("getColumn index " + Fm0(i) + ", line " + Fm0(linenum) + " out of bounds");
 		return defaultValue;
 	}
-	double rtn = defaultValue;
-	try {
-		rtn = Units::from(getUnitFactor(i), Util::parse_double(line_str[i]));
-	}
-	catch (std::runtime_error const& e) {
+	double value;
+	if (!Util::parse_double(line_str[i], value)) {
 		if (verbose) error.addWarning("could not parse double (" + Fm0(i) + "), line " + Fm0(linenum) + ": " + line_str[i]);
-		rtn = defaultValue;  // arbitrary value
+		return defaultValue;
 	}
-	return rtn;
+	return Units::from(getUnitFactor(i), value);
 }
 
 double SeparatedInput::getColumn(int i) const {
