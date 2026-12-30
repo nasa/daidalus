@@ -2818,7 +2818,8 @@ void Daidalus::stale_bands() {
 }
 
 /**
- * Set cached values to stale conditions and clear hysteresis variables.
+ * Set cached values to stale conditions. This method does not clear
+ * hysteresis data. To clear hysteresis data, use clearHysteresis().
  */
 void Daidalus::reset() {
   core_.stale();

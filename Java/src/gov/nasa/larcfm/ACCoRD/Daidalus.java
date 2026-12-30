@@ -2930,7 +2930,8 @@ public class Daidalus {
 	}
 
 	/**
-	 * Set cached values to stale conditions and clear hysteresis variables.
+	 * Set cached values to stale conditions. This method does not clear
+	 * hysteresis data. To clear hysteresis data, use clearHysteresis().
 	 */
 	public void reset() {
 		core_.stale();

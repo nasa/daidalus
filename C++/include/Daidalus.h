@@ -1996,7 +1996,8 @@ public:
   void clear();
 
   /**
-   * Set cached values to stale conditions and clear hysteresis variables.
+   * Set cached values to stale conditions. This method does not clear
+   * hysteresis data. To clear hysteresis data, use clearHysteresis().
    */
   void reset();
 
