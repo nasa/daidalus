@@ -2118,9 +2118,9 @@ bool DaidalusParameters::isAlertingLogicOwnshipCentric() const {
 }
 
 /**
- * Set logic of "bands add time to manevuer" to the value indicated by bands_add_time_to_maneuver
+ * Set logic of "bands add time to maneuver" to the value indicated by bands_add_time_to_maneuver
  * By default this parameter is set to false. When set to true, the time to maneuver is
- * considerd against alerting time when computing peripheral bands. The latter was the behavior in
+ * considered against alerting time when computing peripheral bands. The latter was the behavior in
  * v.2.0.1 and v1.
  */
 void DaidalusParameters::setBandsAddTimeToManeuver(bool bands_add_time_to_maneuver) {
@@ -2128,14 +2128,14 @@ void DaidalusParameters::setBandsAddTimeToManeuver(bool bands_add_time_to_maneuv
 }
 
 /**
- * Set logic of "bands add time to manevuer" to true
+ * Set logic of "bands add time to maneuver" to true
  */
 void DaidalusParameters::enableBandsAddTimeToManeuver() {
   setBandsAddTimeToManeuver(true);
 }
 
 /**
- * Set logic of "bands add time to manevuer" to false
+ * Set logic of "bands add time to maneuver" to false
  */
 void DaidalusParameters::disableBandsAddTimeToManeuver() {
   setBandsAddTimeToManeuver(false);

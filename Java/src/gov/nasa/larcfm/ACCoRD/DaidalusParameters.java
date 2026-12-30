@@ -209,7 +209,7 @@ final public class DaidalusParameters implements ParameterAcceptor, ErrorReporte
 	// When true, alerting logic is ownship-centric. Otherwise, it is intruder-centric.
 	private boolean ownship_centric_alerting_; 
 	// By default the parameter bands_add_time_to_maneuver is set to false. When set to true, 
-	// the time to maneuver is considerd against alerting time when computing peripheral bands. The latter was the behavior in v.2.0.1 and v1.
+	// the time to maneuver is considered against alerting time when computing peripheral bands. The latter was the behavior in v.2.0.1 and v1.
 	private boolean bands_add_time_to_maneuver_;
 	// Corrective region for all alerters. IMPORTANT: all alerters should declare an alert level with a 
 	// corrective region!
@@ -2872,9 +2872,9 @@ final public class DaidalusParameters implements ParameterAcceptor, ErrorReporte
 	}
 
 	/**
-	 * Set logic of "bands add time to manevuer" to the value indicated by bands_add_time_to_maneuver
+	 * Set logic of "bands add time to maneuver" to the value indicated by bands_add_time_to_maneuver
 	 * By default this parameter is set to false. When set to true, the time to maneuver is 
-	 * considerd against alerting time when computing peripheral bands. The latter was the behavior in 
+	 * considered against alerting time when computing peripheral bands. The latter was the behavior in 
 	 * v.2.0.1 and v1.
 	 */
 	public void setBandsAddTimeToManeuver(boolean bands_add_time_to_maneuver) {
@@ -2882,14 +2882,14 @@ final public class DaidalusParameters implements ParameterAcceptor, ErrorReporte
 	}
 
 	/**
-	 * Set logic of "bands add time to manevuer" to true
+	 * Set logic of "bands add time to maneuver" to true
 	 */
 	public void enableBandsAddTimeToManeuver() {
 		setBandsAddTimeToManeuver(true);		
 	}
 
 	/**
-	 * Set logic of "bands add time to manevuer" to false
+	 * Set logic of "bands add time to maneuver" to false
 	 */
 	public void disableBandsAddTimeToManeuver() {
 		setBandsAddTimeToManeuver(false);		
