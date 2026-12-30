@@ -212,12 +212,29 @@ bool ParameterData::getBool(const std::string& key) const {
 	}
 }
 
+// Convert a double to an integer type as a Java cast does: NaN gives 0, a value out of range
+// gives the nearest limit, and any other value is rounded toward zero. A plain C++ cast of a
+// value that is out of range is undefined behavior.
+template <typename T>
+static T java_cast(double v) {
+	if (v != v) {
+		return 0;
+	}
+	if (v >= static_cast<double>(std::numeric_limits<T>::max())) {
+		return std::numeric_limits<T>::max();
+	}
+	if (v <= static_cast<double>(std::numeric_limits<T>::min())) {
+		return std::numeric_limits<T>::min();
+	}
+	return static_cast<T>(v);
+}
+
 int ParameterData::getInt(const std::string& key) const {
-	return (int) getValue(key);
+	return java_cast<int>(getValue(key));
 }
 
 long ParameterData::getLong(const std::string& key) const {
-	return (long) getValue(key);
+	return java_cast<long>(getValue(key));
 }
 
 // The characters that Java's String.trim removes: every character from '\0' to ' '.

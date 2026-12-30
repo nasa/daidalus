@@ -208,8 +208,8 @@ public:
 	 * If no units were specified in the file, then the defaultUnit parameter is used.
 	 * If the key is not present or if the 
 	 * value is not a numeral, then return 0.  This value is an integer version of the 
-	 * double value (see the related getParameterValue() method).  If the double value is 
-	 * larger than an integer, behavior is undefined.
+	 * double value (see the related getParameterValue() method), converted as a Java
+	 * cast does: NaN gives 0, and a value out of the int range gives the nearest limit.
 	 * Parameter keys may be case-sensitive.
 	 * 
 	 * @param key name of parameter
@@ -221,8 +221,8 @@ public:
 	 * If no units were specified in the file, then the defaultUnit parameter is used.
 	 * If the key is not present or if the 
 	 * value is not a numeral, then return 0.  This value is an integer version of the 
-	 * double value (see the related getParameterValue() method).  If the double value is 
-	 * larger than an long, behavior is undefined.  
+	 * double value (see the related getParameterValue() method), converted as a Java
+	 * cast does: NaN gives 0, and a value out of the long range gives the nearest limit.
 	 * Parameter keys may be case-sensitive.
 	 * 
 	 * @param key name of parameter
