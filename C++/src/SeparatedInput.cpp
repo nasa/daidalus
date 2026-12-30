@@ -25,6 +25,7 @@
 #include <map>
 #include <stdexcept>
 #include <algorithm>
+#include <regex>
 
 namespace larcfm {
 
@@ -122,7 +123,13 @@ SeparatedInput& SeparatedInput::operator=(const SeparatedInput& x) {
 
 
 void SeparatedInput::setColumnDelimiters(const std::string& delim) {
-	patternStr = delim;
+	try {
+		split_regex("This is a test", delim);  // ignore output, just checking for an exception
+		patternStr = delim;
+	} catch (std::regex_error const&) {
+		error.addWarning("invalid delimiter string: "+delim+" retained original: "+patternStr);
+		// ignore the attempt to set an invalid delimiter string
+	}
 }
 
 const std::string& SeparatedInput::getColumnDelimiters() const {
@@ -132,14 +139,14 @@ const std::string& SeparatedInput::getColumnDelimiters() const {
 
 void SeparatedInput::setFixedColumn(const string& widths, const string& nameList, const string& unitList) {
 	try {
-		vector<string> fields = split(widths, ",");
+		vector<string> fields = split_regex(widths, ",");
 
 		width_int = vector<int>(fields.size());
 		for (unsigned int i = 0; i < fields.size(); i++) {
 			width_int[i] = parseInt(fields[i]);
 		}
 
-		fields = split(nameList,",");
+		fields = split_regex(nameList,",");
 		if (width_int.size() != fields.size()) {
 			throw 1;
 		}
@@ -148,7 +155,7 @@ void SeparatedInput::setFixedColumn(const string& widths, const string& nameList
 			header_str[i] = fields[i];
 		}
 
-		fields = split(unitList,",");
+		fields = split_regex(unitList,",");
 		if (width_int.size() != fields.size()) {
 			throw 2;
 		}
@@ -289,15 +296,12 @@ double SeparatedInput::getColumn(int i, double defaultValue, bool verbose) const
 		if (verbose) error.addWarning("getColumn index " + Fm0(i) + ", line " + Fm0(linenum) + " out of bounds");
 		return defaultValue;
 	}
-	double rtn = defaultValue;
-	try {
-		rtn = Units::from(getUnitFactor(i), Util::parse_double(line_str[i]));
-	}
-	catch (std::runtime_error const& e) {
+	double value;
+	if (!Util::parse_double(line_str[i], value)) {
 		if (verbose) error.addWarning("could not parse double (" + Fm0(i) + "), line " + Fm0(linenum) + ": " + line_str[i]);
-		rtn = defaultValue;  // arbitrary value
+		return defaultValue;
 	}
-	return rtn;
+	return Units::from(getUnitFactor(i), value);
 }
 
 double SeparatedInput::getColumn(int i) const {
@@ -413,10 +417,10 @@ int SeparatedInput::lineNumber() const {
 }
 
 bool SeparatedInput::process_preamble(const string& str) {
-	vector<string> fields = split(str, "=");   // C++ version of split doesn't need the "-2" parameter that java needs.
+	vector<string> fields = split_regex(str, "=", 2); // as Java's str.split("=",2): the value is all the text after the first "="
 
 	// parameter keys are lower case only
-	if (fields.size() >= 2	&& fields[0].length() > 0) {
+	if (fields.size() == 2 && fields[0].length() > 0) {
 		string id = fields[0];
 		trim(id, " \t");
 		if ( ! caseSensitive)
@@ -424,9 +428,6 @@ bool SeparatedInput::process_preamble(const string& str) {
 
 		// string value
 		string strv = fields[1];
-		for (unsigned int i = 2; i < fields.size(); i++) {
-			strv += "=" + fields[i];
-		} // values become a space-delineated list string
 
 		parameters.set(id, strv);
 
@@ -532,6 +533,12 @@ vector<string> SeparatedInput::processQuotes(const string& str) const {
 	split2.push_back(quoteCharacter);
 
 	vector<string> fields_i = split_string_empty(str, split1);
+	// As Java's str.split("[q][q]"): if there is a doubled quote, empty fields at the end are removed.
+	if (fields_i.size() > 1) {
+		while (!fields_i.empty() && fields_i.back().empty()) {
+			fields_i.pop_back();
+		}
+	}
 	for (unsigned long i=0; i<fields_i.size(); i++) {
 	    string str_i = fields_i[i];
 		//fpln("X"+str_i);
@@ -545,7 +552,7 @@ vector<string> SeparatedInput::processQuotes(const string& str) const {
 						//fpln("  ZZ"+str_j+"ZZ");
 						temp = temp + str_j;
 					} else {
-						vector<string> fields_k = split_regex(str_j,patternStr);
+						vector<string> fields_k = split_regex(str_j,patternStr,-1);
 						for (unsigned long k=0; k<fields_k.size(); k++) {
 							string str_k = fields_k[k];
 							temp = temp + str_k;

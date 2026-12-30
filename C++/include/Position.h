@@ -61,8 +61,6 @@ public:
 	 */
 	explicit Position(const Vect3& v);
 
-	Position(const Position& p);
-
 	/**
 	 * Creates a new lat/lon position with coordinates (<code>lat</code>,<code>lon</code>,<code>alt</code>).
 	 *
@@ -173,7 +171,10 @@ public:
 	 */
 	bool almostEquals2D(const Position& pp, double epsilon_horiz) const;
 
-	/** Are these two positions equal? */
+	/** Are these two positions equal? The test is the test of the Java equals():
+	 * the components are compared with Vect3::operator== and
+	 * LatLonAlt::operator==, and INVALID() is not equal to any position, not
+	 * even to itself. */
 	bool operator == (const Position& v) const;
 	/** Are these two positions unequal? */
 	bool operator != (const Position& v) const;

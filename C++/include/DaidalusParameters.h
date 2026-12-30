@@ -153,7 +153,7 @@ private:
   bool ownship_centric_alerting_; 
 
 	// By default the parameter bands_add_time_to_maneuver is set to false. When set to true, 
-	// the time to maneuver is considerd against alerting time when computing peripheral bands. 
+	// the time to maneuver is considered against alerting time when computing peripheral bands. 
   // The latter was the behavior in v.2.0.1 and v1.
 	bool bands_add_time_to_maneuver_;
 
@@ -220,6 +220,7 @@ public:
    *   when type is false.
    * - Configure Sensor Uncertainty Migitation (SUM) when sum is true
    * - Bands don't saturate until NMAC
+   * - Airspeed threshold (airspeed_thr) is set to 10 knots
    */
   void set_DO_365A(bool type=true, bool sum=true);
 
@@ -231,6 +232,7 @@ public:
    *   when type is false.
    * - Configure Sensor Uncertainty Migitation (SUM) when sum is true
    * - Bands don't saturate until NMAC
+   * - Airspeed threshold (airspeed_thr) is set to 0 knots
    */
   void set_DO_365B(bool type=true, bool sum=true);
 
@@ -1025,20 +1027,20 @@ public:
   bool isAlertingLogicOwnshipCentric() const;
 
   /**
-   * Set logic of "bands add time to manevuer" to the value indicated by bands_add_time_to_maneuver
+   * Set logic of "bands add time to maneuver" to the value indicated by bands_add_time_to_maneuver
    * By default this parameter is set to false. When set to true, the time to maneuver is
-   * considerd against alerting time when computing peripheral bands. The latter was the behavior in
+   * considered against alerting time when computing peripheral bands. The latter was the behavior in
    * v.2.0.1 and v1.
    */
   void setBandsAddTimeToManeuver(bool bands_add_time_to_maneuver);
 
   /**
-   * Set logic of "bands add time to manevuer" to true
+   * Set logic of "bands add time to maneuver" to true
    */
   void enableBandsAddTimeToManeuver();
 
   /**
-   * Set logic of "bands add time to manevuer" to false
+   * Set logic of "bands add time to maneuver" to false
    */
   void disableBandsAddTimeToManeuver();
 

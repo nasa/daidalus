@@ -9,7 +9,7 @@ SRC    = $(wildcard src/*.cpp)
 OBJS   = $(SRC:.cpp=.o)
 
 INCLUDEFLAGS = -Iinclude 
-CXXFLAGS = $(INCLUDEFLAGS) -Wall -O 
+CXXFLAGS = $(INCLUDEFLAGS) -Wall -O -ffp-contract=off 
 
 all: lib examples
 

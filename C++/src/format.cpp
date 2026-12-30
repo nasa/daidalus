@@ -16,6 +16,11 @@
 #include <string>
 #include <iostream>
 #include <sstream>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <clocale>
 #include <vector>
 #include <map>
 
@@ -156,6 +161,128 @@ string FmPrecision(double v, int precision, bool includeTrailingZeros) {
 	  }
 	}
 	return str;
+}
+
+// snprintf and strtod use the decimal point of the current C locale. FmDouble uses '.'.
+// Prints v with the format "%.*e" and the given precision, with '.' as the decimal point.
+static void fm_print(char* buf, std::size_t size, int precision, double v) {
+	std::snprintf(buf, size, "%.*e", precision, v);
+	const char* point = std::localeconv()->decimal_point;
+	std::size_t n = std::strlen(point);
+	if (n == 1 && point[0] == '.') {
+		return;
+	}
+	char* p = std::strstr(buf, point);
+	if (p != NULL) {
+		*p = '.';
+		std::memmove(p + 1, p + n, std::strlen(p + n) + 1);
+	}
+}
+
+// Reads a number that has '.' as the decimal point.
+static double fm_read(const char* buf) {
+	std::string s(buf);
+	std::size_t dot = s.find('.');
+	if (dot != std::string::npos) {
+		s.replace(dot, 1, std::localeconv()->decimal_point);
+	}
+	return std::strtod(s.c_str(), NULL);
+}
+
+// buf has the form [-]d.ddde[+-]xx, with the given number of digits. Change buf to
+// the decimal with the same number of digits that is one unit in the last digit
+// larger in magnitude (up true) or smaller in magnitude (up false). Return its value.
+static double fm_other_side(char* buf, int digits, bool up) {
+	char* p = buf[0] == '-' ? buf + 1 : buf;
+	bool negative = p != buf;
+	if (negative) {
+		up = !up;
+	}
+	char* e = std::strchr(p, 'e');
+	unsigned long long m = 0;
+	for (char* c = p; c < e; c++) {
+		if (*c != '.') {
+			m = m * 10 + (unsigned long long)(*c - '0');
+		}
+	}
+	int exponent = std::atoi(e + 1);
+	unsigned long long low = 1;
+	for (int i = 1; i < digits; i++) {
+		low *= 10;
+	}
+	if (up) {
+		m++;
+		if (m == low * 10) {
+			m = low;
+			exponent++;
+		}
+	} else {
+		m--;
+		if (m < low) {
+			m = low * 10 - 1;
+			exponent--;
+		}
+	}
+	char tmp[32];
+	std::snprintf(tmp, sizeof(tmp), "%llu", m);
+	std::snprintf(p, 31 - (p - buf), "%c.%se%+03d", tmp[0], tmp + 1, exponent);
+	return fm_read(buf);
+}
+
+string FmDouble(double v) {
+	if (ISNAN(v)) {
+		return "NaN";
+	}
+	if (ISINF(v)) {
+		return v < 0 ? "-Infinity" : "Infinity";
+	}
+	if (v == 0.0) {
+		return std::signbit(v) ? "-0.0" : "0.0";
+	}
+	// Find the shortest decimal (2 to 17 significant digits) that reads back as v.
+	// If two decimals of that length read back, use the one nearer to v. Java uses
+	// the same rule. printf rounds correctly, so each try gives the decimal of that
+	// length that is nearest to v. When v is a power of two, the decimals that read
+	// back are not centered on v. Then the nearest decimal can fail while the
+	// decimal of the same length on the other side of v reads back.
+	char buf[32];
+	for (int digits = 2; digits <= 17; digits++) {
+		fm_print(buf, sizeof(buf), digits - 1, v);
+		double r = fm_read(buf);
+		if (r == v || (digits < 17 && fm_other_side(buf, digits, r < v) == v)) {
+			break;
+		}
+	}
+	// buf has the form [-]d.ddde[+-]xx
+	string s(buf);
+	bool negative = s[0] == '-';
+	if (negative) {
+		s.erase(0, 1);
+	}
+	std::size_t e = s.find('e');
+	int exponent = std::atoi(s.c_str() + e + 1);
+	string mantissa = s.substr(0, 1) + s.substr(2, e - 2);
+	while (mantissa.size() > 1 && mantissa[mantissa.size() - 1] == '0') {
+		mantissa.erase(mantissa.size() - 1);
+	}
+	string out;
+	double a = std::fabs(v);
+	if (a >= 1e-3 && a < 1e7) {
+		if (exponent >= 0) {
+			std::size_t int_digits = exponent + 1;
+			if (mantissa.size() <= int_digits) {
+				out = mantissa + string(int_digits - mantissa.size(), '0') + ".0";
+			} else {
+				out = mantissa.substr(0, int_digits) + "." + mantissa.substr(int_digits);
+			}
+		} else {
+			out = "0." + string(-exponent - 1, '0') + mantissa;
+		}
+	} else {
+		string fraction = mantissa.size() > 1 ? mantissa.substr(1) : "0";
+		out = mantissa.substr(0, 1) + "." + fraction + "E" + Fmi(exponent);
+	}
+	return negative ? "-" + out : out;
 }
 
 string FmLead(int i, int minLength) {

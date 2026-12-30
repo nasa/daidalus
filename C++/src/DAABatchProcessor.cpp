@@ -163,7 +163,7 @@ void DAABatchProcessor::parse_time(int from_to_at, const std::string& arga) {
 
 void DAABatchProcessor::parse_no_SI(const std::string& no_sis) {
 	bool si[] = {true,true,true,true,true}; // angle, distance, speed, acceleration, and time
-	std::vector<std::string> arr_of_nosis = split(no_sis,"~");
+	std::vector<std::string> arr_of_nosis = split_regex(no_sis,"~");
 	for (std::vector<std::string>::const_iterator arr_of_nosis_it = arr_of_nosis.begin();
 		arr_of_nosis_it != arr_of_nosis.end();++arr_of_nosis_it) {
 		const std::string& nosi = *arr_of_nosis_it;
@@ -190,7 +190,7 @@ void DAABatchProcessor::parse_units(const std::string& keys) {
 		unit = keys.substr(pos+1);
 		nkeys = keys.substr(0,pos);
 	}
-	std::vector<std::string> arr_of_keys = split(nkeys,",");
+	std::vector<std::string> arr_of_keys = split_regex(nkeys,",");
 	for (std::vector<std::string>::const_iterator arr_of_keys_it = arr_of_keys.begin();
 		arr_of_keys_it != arr_of_keys.end(); ++arr_of_keys_it) {
 		const std::string& key = *arr_of_keys_it;
@@ -206,7 +206,7 @@ void DAABatchProcessor::parse_format(const std::string& keys) {
 		enable = toLowerCase(keys.substr(pos+1)) != "false";
 		nkeys = keys.substr(0,pos);
 	}
-	std::vector<std::string> arr_of_keys = split(nkeys,",");
+	std::vector<std::string> arr_of_keys = split_regex(nkeys,",");
 	for (std::vector<std::string>::const_iterator arr_of_keys_it = arr_of_keys.begin();
 		arr_of_keys_it != arr_of_keys.end(); ++arr_of_keys_it) {
 		const std::string& key = *arr_of_keys_it;
@@ -281,7 +281,7 @@ int DAABatchProcessor::processOptions(const char* args[], const int argc, const 
 	} else if ((startsWith(arga,"--own") || startsWith(arga,"-own")) && a+1 < argc) { 
 		ownship_ = args[++a];
 	} else if ((startsWith(arga,"--traf") || startsWith(arga,"-traf")) && a+1 < argc) { 
-		std::vector<std::string> s = split(args[++a],",");
+		std::vector<std::string> s = split_regex(args[++a],",");
 		traffic_.insert(traffic_.end(),s.begin(),s.end());
 	} else if ((arga == "--from" || arga == "-from") && a+1 < argc) {
 		parse_time(1,args[++a]);

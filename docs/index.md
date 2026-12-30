@@ -5,12 +5,12 @@ Note
 This documentation concerns version 2 of DAIDALUS. Documentation on
 version 1 is available from https://nasa.github.io/WellClear.
 
-Reference Manual - DAIDALUS-v2.0.x
+Reference Manual - DAIDALUS-v2.0.4a
 ===
 
 <!--ts-->
 * [Note](#note)
-* [Reference Manual - DAIDALUS-v2.0.x](#reference-manual---daidalus-v20x)
+* [Reference Manual - DAIDALUS-v2.0.4a](#reference-manual---daidalus-v204a)
 * [Introduction](#introduction)
 * [Software Library](#software-library)
    * [DAIDALUS v2 vs. DAIDALUS v1](#daidalus-v2-vs-daidalus-v1)
@@ -44,24 +44,39 @@ Reference Manual - DAIDALUS-v2.0.x
       * [Aircraft Contributing to Bands](#aircraft-contributing-to-bands)
       * [Directive Guidance](#directive-guidance)
    * [DAA Performance Metrics](#daa-performance-metrics)
-* [** DOCUMENTS HAS BEEN UPDATED UPTO THIS POINT **](#-documents-has-been-updated-upto-this-point-)
 * [Alerters](#alerters)
+   * [Alert Levels and Detectors](#alert-levels-and-detectors)
+   * [Assigning Alerters to Aircraft](#assigning-alerters-to-aircraft)
+   * [Alerting Time and Early Alerting Time](#alerting-time-and-early-alerting-time)
+   * [Corrective Region](#corrective-region)
+   * [Configuring Alerters](#configuring-alerters)
 * [Sensor Uncertainty Mitigation](#sensor-uncertainty-mitigation)
 * [Hysteresis Logic](#hysteresis-logic)
 * [DTA Logic](#dta-logic)
 * [Configurable Parameters](#configurable-parameters)
    * [Bands Parameters](#bands-parameters)
+   * [Relative Bands Parameters](#relative-bands-parameters)
    * [Kinematic Parameters](#kinematic-parameters)
    * [Recovery Bands Parameters](#recovery-bands-parameters)
    * [Collision Avoidance Bands Parameters](#collision-avoidance-bands-parameters)
+   * [Horizontal Contour Parameters](#horizontal-contour-parameters)
    * [Alerting Logic Parameters](#alerting-logic-parameters)
    * [Hysteresis Parameters](#hysteresis-parameters)
    * [Sensor Uncertainty Mitigation Parameters](#sensor-uncertainty-mitigation-parameters)
    * [DAA Terminal Area (DTA) Parameters](#daa-terminal-area-dta-parameters)
+   * [Low Airspeed Parameters](#low-airspeed-parameters)
    * [Considerations](#considerations)
+   * [Recommendations](#recommendations)
    * [Pre-Defined Configurations](#pre-defined-configurations)
-* [Advanced Features](#advanced-features)
-   * [Batch Simulation and Analysis Tools](#batch-simulation-and-analysis-tools)
+* [Batch Simulation and Analysis Tools](#batch-simulation-and-analysis-tools)
+   * [Creating DAA Encounters from DAIDALUS Logs with daidalize](#creating-daa-encounters-from-daidalus-logs-with-daidalize)
+   * [Generating DAA Encounters with DAAGenerator](#generating-daa-encounters-with-daagenerator)
+   * [Computing Alerting and DAA Metrics with DaidalusAlerting](#computing-alerting-and-daa-metrics-with-daidalusalerting)
+   * [Running DAIDALUS in Batch Mode with DaidalusBatch](#running-daidalus-in-batch-mode-with-daidalusbatch)
+   * [Drawing Bands with DrawMultiBands](#drawing-bands-with-drawmultibands)
+   * [Printing Encounters with DAAEcho](#printing-encounters-with-daaecho)
+   * [DAA Simulations with DAA-Displays](#daa-simulations-with-daa-displays)
+* [References](#references)
 * [Contact](#contact)
 <!--te-->
 
@@ -70,7 +85,7 @@ Reference Manual - DAIDALUS-v2.0.x
 DAIDALUS (Detect and AvoID Alerting Logic for Unmanned Systems) is a
 reference implementation of the detect and avoid (DAA) functional
 requirements  described in RTCA's Minimum Operational Performance
-Standards (MOPS)  DO-365 and RTCA DO-365A developed by RTCA
+Standards (MOPS) DO-365, DO-365A, and DO-365B developed by RTCA
 Special Committee 228 (SC-228).
 
 At the core of the  RTCA SC-228 DAA concept,
@@ -102,26 +117,26 @@ DAIDALUS library.
 
 DAIDALUS' maneuver guidance logic assumes non-maneuvering traffic
 aircraft and supports, by configuration, either instantaneous or
-kinematic maneuvers by the ownship. Manuever guidance is provided as
+kinematic maneuvers by the ownship. Maneuver guidance is provided as
 suggestive guidance (i.e., bands) and directive guidance (i.e.,
 preferred direction and velocity vector).  Suggestive guidance is
 computed in the form of range of track, ground speed, vertical speed,
 and altitude values called *bands*. These bands represent ranges of
-ownship maneuvers tha maintain well-clear status with respect to
+ownship maneuvers that maintain well-clear status with respect to
 traffic aircraft. In the case of a loss of well-clear, or when a
 well-clear violation is unavoidable, well-clear recovery bands
 represent ranges of ownship maneuvers to regain well-clear status.
 Recovery bands are designed so that they improve the distance at
 closest point of approach in a timely manner.  DAIDALUS' alerting
 logic assumes non-maneuvering ownship and traffic aircraft. It
-computes a numerical alert level based on a set set of increasingly
+computes a numerical alert level based on a set of increasingly
 larger alert thresholds.
 
 #  Software Library
 DAIDALUS is provided as a software library implemented in both Java
 and C++. Except for programming language idiosyncrasies, both Java and
 C++ application programming interfaces are identical. This document
-uses `Java` as example, but diferences with the `C++` code are noted.
+uses `Java` as example, but differences with the `C++` code are noted.
 
 DAIDALUS code is
 available under
@@ -129,7 +144,7 @@ available under
 library is highly configurable and configuration can be
 done either programmatically or by loading a configuration file. The core algorithms have
 been
-[formally specified and verified](https://github.com/nasa/WellClear/tree/master/PVS)
+[formally specified and verified](https://github.com/nasa/daidalus/tree/master/PVS)
 in the Prototype Verification System ([PVS](http://pvs.csl.sri.com)).
 
 ## DAIDALUS v2 vs. DAIDALUS v1
@@ -141,7 +156,7 @@ functionality.  In particular, DAIDALUS v2 implements
 * [Sensor Uncertainty Mitigation](#sensor-uncertainty-mitigation) (SUM)
 * [Hysteresis logic](#hysteresis-logic)
 * [DAA Terminal Area (DTA) logic](#dta-logic)
-* Enhanced alerting time logic
+* Early alerting time logic (see [Alerters](#alerters))
 
 The application
 [DAA-Displays](https://shemesh.larc.nasa.gov/fm/DAA-Displays) provides
@@ -159,14 +174,22 @@ git command gets the development version of DAIDALUS (the dollar sign
 $ git clone https://github.com/nasa/daidalus.git
 ```
 
-In addition to the development version, three other releases are
-available: v1.0.1 (October 11, 2017), v1.0.2 (April 21, 2019), and
-v2.0.1 (August 12, 2020). These releases are available as branches in
-the Git repository, e.g.,
+The development version is in the branch `master`. Its current
+release is v2.0.4a (April 30, 2025). In addition to the development
+version, the following releases are available: v1.0.1 (October 11,
+2017), v1.0.2 (April 21, 2019), v2.0.1 (August 12, 2020), v2.0.2
+(December 11, 2020), v2.0.3 (September 8, 2023), and v2.0.4 (November
+30, 2023). These releases are available as branches in the Git
+repository, e.g.,
 
 ```
-$ git checkout v2.0.1
+$ git checkout v2.0.4
 ```
+
+The release notes for
+[Java](https://github.com/nasa/daidalus/blob/master/Java/RELEASE-NOTES.txt) and
+[C++](https://github.com/nasa/daidalus/blob/master/C%2B%2B/RELEASE-NOTES.txt)
+list the changes in each release.
 
 This documentation concerns version 2 of DAIDALUS. Documentation on
 version 1 is available from https://nasa.github.io/WellClear.
@@ -196,13 +219,16 @@ and in Linux using:
 g++ 7.4.0
 ```
 
+The current release was also compiled with Apple clang 21, GCC 16, and
+Java 27 on macOS (arm64).
+
 The library and example applications can be compiled using the Unix utility `make` with the
 provided `Makefile` in both the
 [Java](https://github.com/nasa/daidalus/blob/master/Java/Makefile) and
 [C++](https://github.com/nasa/daidalus/blob/master/C%2B%2B/Makefile)
 directories. In Java, the `make` command will produce the jar file
-`lib/DAIDALUSv2.X.x.jar`, where `X.x` are the major and minor release
-numbers, e.g.,
+`lib/DAIDALUSv2.X.x.jar`, where `X.x` are the minor and patch release
+numbers, e.g., `lib/DAIDALUSv2.0.4.jar` for the current release:
 
 ```
 $ make
@@ -213,7 +239,11 @@ javac src/gov/nasa/larcfm/IO/*.java src/gov/nasa/larcfm/Util/*.java src/gov/nasa
 javac -cp lib/DAIDALUSv2.X.x.jar src/*.java
 ```
 In C++, the `make` command will generate the static library
-`lib/lib/DAIDALUSv2.X.x.a`.
+`lib/DAIDALUSv2.X.x.a`, e.g., `lib/DAIDALUSv2.0.4.a`.
+
+The C++ `Makefile` compiles with the option `-ffp-contract=off`. If you
+use another build system, add this option for GCC and clang. Without
+it, some results can be different from the Java results.
 
 ## Example Applications
 In addition to Jar and library files, the `make` command compiles
@@ -259,7 +289,6 @@ case of Java, the package under which the class is defined.
 | [`AlertThresholds.java`](https://github.com/nasa/daidalus/blob/master/Java/src/gov/nasa/larcfm/ACCoRD/AlertThresholds.java) | `ACCoRD` |  [`.h`](https://github.com/nasa/daidalus/blob/master/C%2B%2B/include/AlertThresholds.h) |  [`.cpp`](https://github.com/nasa/daidalus/blob/master/C%2B%2B/src/AlertThresholds.cpp) | 
 | [`BandsRange.java`](https://github.com/nasa/daidalus/blob/master/Java/src/gov/nasa/larcfm/ACCoRD/BandsRange.java) | `ACCoRD` | [`.h`](https://github.com/nasa/daidalus/blob/master/C%2B%2B/include/BandsRange.h) |  [`.cpp`](https://github.com/nasa/daidalus/blob/master/C%2B%2B/src/BandsRange.cpp) | 
 | [`BandsRegion.java`](https://github.com/nasa/daidalus/blob/master/Java/src/gov/nasa/larcfm/ACCoRD/BandsRegion.java) | `ACCoRD` | [`.h`](https://github.com/nasa/daidalus/blob/master/C%2B%2B/include/BandsRegion.h) |  [`.cpp`](https://github.com/nasa/daidalus/blob/master/C%2B%2B/src/BandsRegion.cpp) |
-| [`CD3DTable.java`](https://github.com/nasa/daidalus/blob/master/Java/src/gov/nasa/larcfm/ACCoRD/CD3DTable.java) | `ACCoRD` | [`.h`](https://github.com/nasa/daidalus/blob/master/C%2B%2B/include/CD3DTable.h) |  [`.cpp`](https://github.com/nasa/daidalus/blob/master/C%2B%2B/src/CD3DTable.cpp) | 
 | [`CDCylinder.java`](https://github.com/nasa/daidalus/blob/master/Java/src/gov/nasa/larcfm/ACCoRD/CDCylinder.java) | `ACCoRD` | [`.h`](https://github.com/nasa/daidalus/blob/master/C%2B%2B/include/CDCylinder.h) |  [`.cpp`](https://github.com/nasa/daidalus/blob/master/C%2B%2B/src/CDCylinder.cpp) |
 | [`ConflictData.java`](https://github.com/nasa/daidalus/blob/master/Java/src/gov/nasa/larcfm/ACCoRD/ConflictData.java)  | `ACCoRD` | [`.h`](https://github.com/nasa/daidalus/blob/master/C%2B%2B/include/ConflictData.h) |  [`.cpp`](https://github.com/nasa/daidalus/blob/master/C%2B%2B/src/ConflictData.cpp)|
 | [`Daidalus.java`](https://github.com/nasa/daidalus/blob/master/Java/src/gov/nasa/larcfm/ACCoRD/Daidalus.java) | `ACCoRD` | [`.h`](https://github.com/nasa/daidalus/blob/master/C%2B%2B/include/Daidalus.h) |  [`.cpp`](https://github.com/nasa/daidalus/blob/master/C%2B%2B/src/Daidalus.cpp) |
@@ -298,7 +327,7 @@ string representation supported by DAIDALUS.
 | hours | `"h"`, `"hr"` |
 | meters | `"m"` |
 | kilometers | `"km"` |
-| nautical miles | `"nmi"`, `"NM"`  |
+| nautical miles | `"NM"`, `"nmi"` |
 | feet | `"ft"` |
 |  knots | `"knot"`, `"kn"`, `"kts"` |
 |  meters per second | `"m/s"` |
@@ -311,6 +340,10 @@ string representation supported by DAIDALUS.
 | degrees per second | `"deg/s"` |
 | radians per second | `"rad/s"` |
 
+The table lists the most common names. The class `Units` knows other
+names, and it knows the same names in Java and C++. Configuration
+files written by DAIDALUS use the name `"nmi"` for nautical miles.
+
 The class `Units` provides the following static methods for converting
 to/from internal units and  from one unit into another one.
 
@@ -318,9 +351,9 @@ to/from internal units and  from one unit into another one.
   the parameter `unit` from internal units.
  * `static double from(String unit, double value)`: Converts `value` from the units indicated by
   the parameter `unit` to internal units.
-* `static double convert(double fromUnit, double toUnit, double
+* `static double convert(String fromUnit, String toUnit, double
 value)`: Converts `value` from the units indicated by the parameter `fromUnit` to the units indicated by the parameter
-`toUnit`.
+`toUnit`. This method is available in Java only.
   
 ## Earth Projection and Aircraft States
 The main DAIDALUS interface methods support inputs
@@ -375,7 +408,14 @@ a velocity vector. When a wind vector is provided, DAIDALUS uniformly
 applies the wind vector to all current and future aircraft states
 until another vector (possibly zero, i.e., "no-wind") is set.  This
 vector can be provided using either a "TO" (wind blowing direction) or
-a "FROM" (direction wind source from ownship's point of view) convention. An
+a "FROM" (direction wind source from ownship's point of view) convention.
+The method `setWindVelocityTo` of the class `Daidalus` sets the wind
+vector in the "TO" convention, and the method `setWindVelocityFrom`
+sets it in the "FROM" convention. The methods `getWindVelocityTo` and
+`getWindVelocityFrom` return the current wind vector in each
+convention, and the method `setNoWind` sets the zero wind vector. The
+section [Providing Wind Information](#providing-wind-information)
+gives examples. An
 important consequence of setting a wind vector is that all
 computations and outputs become relative to the wind.
 
@@ -390,7 +430,7 @@ check the validity of values in DAIDALUS classes.
 |`AlertThresholds athr` | `athr.isValid()` |
 | `Alerter a;` | `a.isValid()` |
 | `BandsRegion r;` | `r.isValidBand()` |
-| `Interval i;` | `i.isEmpty()` |
+| `Interval i;` | | `i.isEmpty()` |
 | `Velocity v;` | | `v.isInvalid()` |
 | `Position p;` | |`p.isInvalid()` |
 | `TrafficState s;` | `s.isValid()` |
@@ -492,12 +532,15 @@ daa.set_DO_365A();
 ```
 set `daa` to DO 365A default values, i.e.,
 - Alerting logic for two alerters using, respectively, Phase I and Phase II, thresholds is enabled
+- Alerting logic is intruder-centric (see [Alerters](#alerters))
 - Maneuver guidance logic is set to kinematic maneuvers
 - Turn rate is set to 3 deg/s
 - Sensor Uncertainty Mitigation (SUM) is enabled
 - Recovery bands are enabled and maneuver guidance is set such that bands do not saturate until NMAC
 - Hysteresis logic is enabled
-- DAA Terminal Area (DTA) is enabled
+- DAA Terminal Area (DTA) parameters are set (radius 4.2 NM,
+  height 2000 ft, and alerter 2), but the [DTA logic](#dta-logic) is
+  disabled (`dta_logic = 0`)
 
 The same configuration can be achieved by loading the configuration file [`DO_365A_SUM.conf`](https://github.com/nasa/daidalus/blob/master/Configurations/DO_365A_SUM.conf) provided in the distribution, e.g.,
 ```java
@@ -520,6 +563,15 @@ is equivalent to loading the configuration file [`DO_365A_no_SUM.conf`](https://
 ```java
 daa.loadFromFile("DO_365A_no_SUM.conf");
 ```
+
+The methods `set_DO_365B()` and `set_DO_365B(type,sum)` work in the
+same way. They configure the same alerters as `set_DO_365A` and add a
+third alerter for non-cooperative aircraft, as defined in
+DO-365B. The configuration files
+[`DO_365B_SUM.conf`](https://github.com/nasa/daidalus/blob/master/Configurations/DO_365B_SUM.conf) and
+[`DO_365B_no_SUM.conf`](https://github.com/nasa/daidalus/blob/master/Configurations/DO_365B_no_SUM.conf)
+are equivalent to `set_DO_365B(true,true)` and
+`set_DO_365B(true,false)`, respectively.
 
 DAIDALUS supports a large set of
 [configurable parameters](#configurable-parameters)
@@ -624,7 +676,12 @@ all traffic states are synchronized in time with the ownship.
 The returned value `aci_idx` is the index of an aircraft `idi` after
 it has been added
 to the list
-of aircraft.
+of aircraft. If the list already has a traffic aircraft with the
+identifier `idi`, the new state replaces the old state. The returned
+value is negative when `idi` is the ownship identifier, or when the
+aircraft is outside the configured `distance_filter` or
+`altitude_filter` (see [Bands Parameters](#bands-parameters)). In
+that case, the aircraft is not added.
 
 ### Adding Sensor Uncertainty
 If a SUM configuration is enabled and sensor uncertainties for the
@@ -638,11 +695,15 @@ daa.setVerticalSpeedUncertainty(ac_idx, vz, vz_units);
 where
 * `ac_idx` is the index of the aircraft related to the
   uncertainties. The index `0` represents the ownship.
-* `s_EW`, `s_NS`, `s_EN` are the East-West, North-South, East-North
+* `s_EW`, `s_NS` are the East-West and North-South
 standard deviations of the horizontal position in `xy_units` [units](#units).
+`s_EN` is the signed East-North co-standard deviation, i.e., sign(c)·sqrt(|c|),
+where c is the covariance of the East and North components.
 * `sz` is the altitude uncertainty in `z_units` [units](#units).
-* `v_EW`, `v_NS`, `v_EN` are the East-West, North-South, East-North
-standard deviations of the horizontal velocity in `vxy_units` [units](#units).
+* `v_EW`, `v_NS` are the East-West and North-South
+standard deviations of the horizontal velocity in `vxy_units`
+[units](#units). `v_EN` is the signed East-North co-standard
+deviation of the horizontal velocity.
 * `vz` is the vertical speed uncertainty in `vz_units` [units](#units).
 
 ## Dealing with Asynchronous Inputs
@@ -683,7 +744,7 @@ process could provide the old state information and DAIDALUS will project that s
 (t<sub>own</sub>-t<sub>B</sub>) seconds, e.g., 
 
 ```java
-daa.addTrafficState(B,...,t_C); 
+daa.addTrafficState(B,...,t_B); 
 ```
 
 For this schema to work, the host application is responsible for
@@ -784,7 +845,7 @@ The `Daidalus` object `daa` can be configured to an arbitrary number
 of alert levels and the [alert logic](#alerters) is highly configurable.
 
 ## Maneuver Guidance Logic
-DAIDALUS provides sugestive maneuver guidance in the form of ranges of ownship
+DAIDALUS provides suggestive maneuver guidance in the form of ranges of ownship
 maneuvers called *bands*.
 Four independent dimensions of bands are computed by DAIDALUS:
 1. Horizontal Direction: ranges of track or heading maneuvers, depending on configuration
@@ -820,11 +881,11 @@ configurable separation minima. By definition of the maneuver guidance logic, in
  maneuver guidance logic can be configured  in the `Daidalus` object. 
 
 ### Horizontal Direction Bands
-The computation of horizontal speed bands (track or, when [wind
+The computation of horizontal direction bands (track or, when [wind
 information is provided](#providing-wind-information), heading maneuvers)
 uses either turn rate or bank angle, which are provided by [configuration](#kinematic-parameters). If both the turn rate
 and the bank angle are zero, horizontal direction bands are computed assuming
-instantaneous manevuers.  The following loop iterates the list of
+instantaneous maneuvers.  The following loop iterates the list of
 intervals in the horizontal direction bands and for each interval gets its upper and
 lower bounds and its type.
 ```java
@@ -839,9 +900,9 @@ lower bounds and its type.
 
 ### Horizontal Speed Bands
 The computation of horizontal speed bands (ground speed or, when  [wind
-information is provided](#providing-wind-information), air speed maneuvers) user horizontal acceleration, which is provided by [configuration](#kinematic-parameters). If this
+information is provided](#providing-wind-information), air speed maneuvers) uses horizontal acceleration, which is provided by [configuration](#kinematic-parameters). If this
 acceleration is zero, horizontal speed bands are computed
-assuming instantaneous manevuers.  The following loop iterates the list of
+assuming instantaneous maneuvers.  The following loop iterates the list of
 intervals in the horizontal speed  bands and for each interval gets its upper and
 lower bounds and its type.
 ```java
@@ -857,7 +918,7 @@ lower bounds and its type.
 ### Vertical Speed Bands
 The computation of vertical speed bands uses vertical acceleration, which is provided by [configuration](#kinematic-parameters). If this
 acceleration is zero, vertical speed bands are computed
-assuming instantaneous manevuers.  The following loop iterates the list of
+assuming instantaneous maneuvers.  The following loop iterates the list of
 intervals in the vertical speed  bands and for each interval gets its upper and
 lower bounds and its type.
 ```java
@@ -872,9 +933,9 @@ lower bounds and its type.
 
 ### Altitude Bands
 The computation of altitude bands uses vertical acceleration and
-vertical rate, which are provided by [configuration](#kinematic-parameters). If both the vertical acceleration and the vertical
-rate are zero, altitude bands are computed
-assuming instantaneous manevuers.  The following loop iterates the list of
+vertical rate, which are provided by [configuration](#kinematic-parameters). If either the vertical acceleration or the vertical
+rate is zero, altitude bands are computed
+assuming instantaneous maneuvers.  The following loop iterates the list of
 intervals in the altitude bands and for each interval gets its upper and
 lower bounds and its type.
 
@@ -922,10 +983,10 @@ algorithm, as opposed to well-clear bands algorithm, was used.
 * `boolean recoveryBandsSaturated()`: Returns `true` if recovery bands
   saturate. This may happen if recovery bands are disabled or
   well-clear recovery is not possible according to the configuration parameters.
-* `double timeToToRecovery(String u)`: Returns upper bound to time to
+* `double timeToRecovery(String u)`: Returns upper bound to time to
   recover violation of corrective volume. 
 * `double recoveryHorizontalDistance(String u)`: Returns lower bound
-  to horizontal distance at time of closes approach during recovery  maneuver. 
+  to horizontal distance at time of closest approach during recovery  maneuver. 
 * `double recoveryVerticalDistance(String u)`: Returns lower bound to
   vertical distance at time of closest approach during recovery
   maneuver.
@@ -961,8 +1022,8 @@ daa.peripheralAltitudeBandsAircraft(acs,region);
 In addition to suggestive guidance, i.e., bands, DAIDALUS computes
 directive guidance, e.g, velocity vectors that solve an impending
 conflict or that recover from a loss of separation. These velocity
-vectors are computed from the maneuver bands and, unless persistence
-logic is enabled, they correspond to the maneuvers that are free of
+vectors are computed from the maneuver bands and, unless [persistence
+logic](#hysteresis-logic) is enabled, they correspond to the maneuvers that are free of
 conflict for the lookahead time and that are geometrically closest to
 the current velocity of the ownship for the given dimension
 (horizontal direction, horizontal speed, vertical speed, and altitude).
@@ -1012,11 +1073,10 @@ speed in knots, vertical speed in feet per minute, and altitude in feet.
 double hdir_deg = daa.horizontalDirectionResolution(daa.preferredHorizontalDirectionRightOrLeft(),"deg"); 
 double hs_knot = daa. horizontalSpeedResolution(daa.preferredHorizontalSpeedUpOrDown(),"knot"); 
 double vs_fpm = daa. verticalSpeedResolution(daa.preferredVerticalSpeedUpOrDown(),"fpm");
-double alt_ft = altitudeResolution(daa.preferredAltitudeUpOrDown(),"ft");
+double alt_ft = daa.altitudeResolution(daa.preferredAltitudeUpOrDown(),"ft");
 ```
 
 ## DAA Performance Metrics
-(Note, some of these methods are only available in release v2.0.2 and up)
 
 Assuming `daa` is an object of type `Daidalus`,  the following methods
 compute DAA performance metrics between ownship and aircraft
@@ -1033,6 +1093,8 @@ units, i.e., meters, seconds, etc.
   horizontal closure rate. 
 * `daa.verticalClosureRate(ac_idx,u)`: Returns current
   vertical closure rate.
+* `daa.horizontalRelativeSpeed(ac_idx,u)`: Returns the norm of the
+  current horizontal relative velocity.
 * `daa.predictedHorizontalMissDistance(ac_idx,u)`: Returns predicted
   horizontal miss distance, within lookahead time.
 * `daa.predictedVerticalMissDistance(ac_idx,u)`: Returns predicted
@@ -1049,7 +1111,7 @@ is current horizontal range when aircraft are diverging or parallel.
 * `daa.modifiedTau(ac_idx,DMOD,DMODu,u)`: Returns modified Tau with
   respect to a modified distance `DMOD` provided in `DMODu` [units](#units).
 
-For each type of manevuer,
+For each type of maneuver,
 the following methods  return the last time to maneuver, relative to
 current time, before a loss of the corrective volume cannot avoided according to
 aircraft performance limits. These methods return Not-A-Number (NaN)
@@ -1062,116 +1124,571 @@ there is no time to maneuver.
 * `daa.lastTimeToVerticalSpeedManeuver(ac_idx,u)`
 * `daa.lastTimeToAltitudeManeuver(ac_idx,u)`
 
-** DOCUMENTS HAS BEEN UPDATED UPTO THIS POINT **
-===
-
-
 # Alerters
 
-DAIDALUS also enables the configuration of alert level thresholds.
-The following parameters can be configured per alert level (The
-first level is 1) in a configuration file.
+DAIDALUS v2 can hold several alerters at the same time, and it can use
+a different alerter for each aircraft. The paper
+[Sensor Uncertainty Mitigation and Dynamic Well Clear Volumes in DAIDALUS](#references)
+(DASC 2018) calls this concept *dynamic well-clear volumes*. An
+alerter is an alerting logic: it defines the alert levels and the
+volumes that the alerting logic and the maneuver guidance logic use.
 
-# Sensor Uncertainty Mitigation 
+## Alert Levels and Detectors
+
+An alert level, which is an object of the class `AlertThresholds`, has
+four elements:
+* A *detector*, that is, a volume that is defined by distance and time
+  thresholds.
+* An *alerting time*.
+* An *early alerting time*, which is greater than or equal to the
+  alerting time (see
+  [Alerting Time and Early Alerting Time](#alerting-time-and-early-alerting-time)).
+* A *region* of type `BandsRegion`, that is, `NONE`, `FAR`, `MID`, or
+  `NEAR`, for the maneuver guidance logic.
+
+An alerter, which is an object of the class `Alerter`, has an
+identifier and a list of alert levels in increasing order of
+severity. The first level is 1. The alert level of a traffic aircraft
+is the most severe level whose detector predicts a violation within
+the alerting time of that level. When no level predicts a violation,
+the alert level is 0.
+
+The region of a level connects the alerting logic with the
+maneuver guidance logic. A band of region `FAR`, `MID`, or `NEAR`
+indicates that the maneuvers in the band lead to a violation of the
+volume of the level with that region, within the alerting time of that
+level. The regions `FAR`, `MID`, and `NEAR` should be assigned to
+levels of increasing severity. The region `NONE` can be assigned to
+any level. A level with region `NONE` contributes to the alerting
+logic, but not to the bands.
+
+DAIDALUS provides the following detectors. The configuration keys of
+each detector are given in parentheses.
+* `WCV_TAUMOD` (`WCV_DTHR`, `WCV_ZTHR`, `WCV_TTHR`, `WCV_TCOA`):
+  Well-clear volume with modified tau. DO-365 defines well clear with
+  this detector.
+* `WCV_TAUMOD_SUM`: `WCV_TAUMOD` with
+  [sensor uncertainty mitigation](#sensor-uncertainty-mitigation).
+* `WCV_TCPA` and `WCV_TEP` (`WCV_DTHR`, `WCV_ZTHR`, `WCV_TTHR`,
+  `WCV_TCOA`): Well-clear volumes with time to closest point of
+  approach and time to entry point, respectively.
+* `CDCylinder` (`D`, `H`): Cylinder with horizontal distance `D` and
+  vertical distance `H`.
+* `TCAS3D` (`TCAS_*` tables): TCAS II Traffic Advisory (TA) or
+  Resolution Advisory (RA) thresholds.
+
+The following table lists the alerters that DO-365B defines. In Java,
+these alerters are the static fields `Alerter.DWC_Phase_I`,
+`Alerter.DWC_Phase_II`, and `Alerter.DWC_Non_Coop`. In C++, they are
+the static functions `Alerter::DWC_Phase_I()`,
+`Alerter::DWC_Phase_II()`, and `Alerter::DWC_Non_Coop()`. All
+detectors are `WCV_TAUMOD` with `WCV_TCOA = 0 [s]`. The alerters
+`DWC_Phase_I_SUM`, `DWC_Phase_II_SUM`, and `DWC_Non_Coop_SUM` use the
+same thresholds with `WCV_TAUMOD_SUM` detectors and the alerting times
+in the last column. The three levels of `DWC_Phase_II` have the same
+detector and the same alerting times, because the standard defines one
+alert level for terminal area operations. The alerter repeats it so
+that all alerters have the same number of levels (see
+[Recommendations](#recommendations)).
+
+| Alerter | Level | Region | `WCV_DTHR` | `WCV_ZTHR` | `WCV_TTHR` | Alerting / early alerting time | With SUM |
+| -- | -- | -- | -- | -- | -- | -- | -- |
+| `DWC_Phase_I` | 1 (Preventive) | `NONE` | 0.66 NM | 700 ft | 35 s | 55 s / 75 s | 50 s / 75 s |
+| | 2 (Corrective) | `MID` | 0.66 NM | 450 ft | 35 s | 55 s / 75 s | 50 s / 75 s |
+| | 3 (Warning) | `NEAR` | 0.66 NM | 450 ft | 35 s | 25 s / 55 s | 25 s / 55 s |
+| `DWC_Phase_II` | 1 (Preventive) | `NONE` | 1500 ft | 450 ft | 0 s | 45 s / 75 s | 40 s / 75 s |
+| | 2 (Corrective) | `MID` | 1500 ft | 450 ft | 0 s | 45 s / 75 s | 40 s / 75 s |
+| | 3 (Warning) | `NEAR` | 1500 ft | 450 ft | 0 s | 45 s / 75 s | 40 s / 75 s |
+| `DWC_Non_Coop` | 1 (Preventive) | `NONE` | 2200 ft | 450 ft | 0 s | 55 s / 110 s | 50 s / 110 s |
+| | 2 (Corrective) | `MID` | 2200 ft | 450 ft | 0 s | 55 s / 110 s | 50 s / 110 s |
+| | 3 (Warning) | `NEAR` | 2200 ft | 450 ft | 0 s | 25 s / 90 s | 20 s / 90 s |
+
+## Assigning Alerters to Aircraft
+
+A `Daidalus` object keeps a list of alerters. The first alerter has the
+index 1. The following methods of the class `Daidalus` manage this
+list.
+* `int addAlerter(Alerter alerter)`: Adds `alerter` to the list and
+  returns its index. If the list already has an alerter with the same
+  identifier, the new alerter replaces it.
+* `void clearAlerters()`: Removes all alerters.
+* `int numberOfAlerters()`: Returns the number of alerters.
+* `Alerter getAlerterAt(int i)`: Returns the alerter at index `i`.
+* `int getAlerterIndex(String id)`: Returns the index of the alerter
+  with identifier `id`, or 0 if there is no such alerter.
+
+Each aircraft state has an alerter index. When an aircraft state is
+set or added, its alerter index is 1. The index 0 means no alerter.
+The following methods change the alerter of the aircraft at index
+`ac_idx`.
+* `void setAlerter(int ac_idx, String id)`: Sets the alerter of the
+  aircraft to the alerter with identifier `id`.
+* `void setAlerterIndex(int ac_idx, int alerter_idx)`: Sets the alerter
+  of the aircraft to the alerter at index `alerter_idx`.
+
+Every call to `setOwnshipState` or `addTrafficState` sets the alerter
+index of that aircraft to 1 again. Thus, if an aircraft uses another
+alerter, set its alerter after its state is added, at each time
+step. DAIDALUS does not decide which alerter applies to an aircraft,
+except in the [DTA logic](#dta-logic). The host application makes this
+decision.
+
+The parameter `ownship_centric_alerting` selects how DAIDALUS uses
+these indices.
+* *Ownship-centric* alerting (`ownship_centric_alerting = true`): The
+  alerter of the ownship is used for every traffic aircraft. For
+  example, the ownship can use one alerter en route and another
+  alerter in a terminal area.
+* *Intruder-centric* alerting (`ownship_centric_alerting = false`): The
+  alerter of each traffic aircraft is used for that aircraft. For
+  example, large aircraft can use one alerter, and slow and light
+  aircraft can use another alerter with smaller volumes.
+
+The methods `setOwnshipCentricAlertingLogic()`,
+`setIntruderCentricAlertingLogic()`, and `setAlertingLogic(boolean
+ownship_centric)` set this parameter. The method
+`alerterIndexBasedOnAlertingLogic(ac_idx)` returns the index of the
+alerter that is used for the traffic aircraft at index `ac_idx`. The
+default value of `ownship_centric_alerting` is `true`. The DO-365A and
+DO-365B configurations use intruder-centric alerting.
+
+## Alerting Time and Early Alerting Time
+
+The alerting time of a level is the threshold to issue an alert at
+that level. When a traffic aircraft had alert level *L* at the
+previous time step, DAIDALUS uses the early alerting time of level *L*,
+instead of its alerting time, to decide whether the aircraft keeps
+level *L*. As a result, an alert does not stop only because the
+predicted time to violation becomes greater than the alerting time,
+for example, after the ownship maneuvers. DAIDALUS uses the same rule
+to decide which aircraft contribute to conflict bands. This logic is
+the *early alerting time logic* of DAIDALUS v2.
+
+## Corrective Region
+
+The global parameter `corrective_region` (one of `FAR`, `MID`, or
+`NEAR`) applies to all alerters. In each alerter, the *corrective
+level* is the first level whose region is `corrective_region`, and its
+volume is the *corrective volume*. The method `timeToCorrectiveVolume`
+uses the corrective volume (see [Detection Logic](#detection-logic)).
+The maneuver guidance logic computes recovery bands when the bands of
+this region saturate, that is, when no maneuver avoids the corrective
+volume of some traffic aircraft (see
+[Recovery Bands Information](#recovery-bands-information)). The
+default value is `NEAR`. The DO-365A and DO-365B configurations use
+`MID`.
+
+## Configuring Alerters
+
+In a configuration file, the parameter `alerters` lists the
+identifiers of the alerters. The position of an identifier in the list
+is the index of the alerter. The parameters of each alerter have the
+identifier of the alerter as prefix. For example, the following lines
+of
+[`DO_365B_no_SUM.conf`](https://github.com/nasa/daidalus/blob/master/Configurations/DO_365B_no_SUM.conf)
+define the first level of the alerter `DWC_Phase_I`.
+
+```
+alerters = DWC_Phase_I,DWC_Phase_II,DWC_Non_Coop
+DWC_Phase_I_alert_1_region = NONE
+DWC_Phase_I_alert_1_alerting_time = 55.0 [s]
+DWC_Phase_I_alert_1_early_alerting_time = 75.0 [s]
+DWC_Phase_I_alert_1_detector = det_1
+DWC_Phase_I_det_1_WCV_DTHR = 0.66 [nmi]
+DWC_Phase_I_det_1_WCV_ZTHR = 700.0 [ft]
+DWC_Phase_I_det_1_WCV_TTHR = 35.0 [s]
+DWC_Phase_I_det_1_WCV_TCOA = 0.0 [s]
+DWC_Phase_I_load_core_detection_det_1 = gov.nasa.larcfm.ACCoRD.WCV_TAUMOD
+```
+
+The key `load_core_detection_<det>` gives the class of the detector
+`<det>`. The same class names are used in C++.
+
+The following Java code adds an alerter with one level to a
+`Daidalus` object `daa`, and assigns it to the traffic aircraft at
+index `ac_idx`. The level uses a cylinder of 5 NM and 1000 ft, an
+alerting time and an early alerting time of 180 s, and the region
+`NEAR`.
+
+```java
+Alerter alerter = new Alerter("CD3D_5NM");
+alerter.addLevel(new AlertThresholds(new CDCylinder(5,"NM",1000,"ft"),180,180,BandsRegion.NEAR));
+daa.addAlerter(alerter);
+daa.setAlerter(ac_idx,"CD3D_5NM");
+```
+
+The section [Recommendations](#recommendations) gives rules to
+configure alerters.
+
+# Sensor Uncertainty Mitigation
+
+Sensor Uncertainty Mitigation (SUM) gives alerts and guidance that
+consider the uncertainty of the aircraft states. In DAIDALUS v2, SUM is
+a detector: `WCV_TAUMOD_SUM`. The paper
+[Sensor Uncertainty Mitigation and Dynamic Well Clear Volumes in DAIDALUS](#references)
+(DASC 2018), Section V, explains the mathematics of this detector.
+
+The inputs of SUM are the standard deviations of the position and
+velocity of each aircraft, including the ownship (see
+[Adding Sensor Uncertainty](#adding-sensor-uncertainty)). For each pair
+of ownship and traffic aircraft, the detector computes four error
+bounds:
+* a horizontal position error,
+* a vertical position error,
+* a horizontal velocity error, and
+* a vertical velocity error.
+
+Each bound is the sum of the bound of the ownship and the bound of the
+traffic aircraft. The bound of one aircraft is a number of standard
+deviations, that is, a z-score, multiplied by an uncertainty. For a
+horizontal bound, the uncertainty is the square root of the largest
+eigenvalue of the covariance matrix of the East and North components,
+that is, the size of the error ellipse. For a vertical bound, the
+uncertainty is the standard deviation of the vertical component. The
+detector reports a violation when a violation of the `WCV_TAUMOD`
+volume is possible for some position and velocity within these bounds.
+When all four bounds are zero, `WCV_TAUMOD_SUM` gives the same results
+as `WCV_TAUMOD`.
+
+The vertical position bound uses `v_pos_z_score`, and the vertical
+speed bound uses `v_vel_z_score`. In the paper
+[Sensor Uncertainty Mitigation and Dynamic Well Clear Volumes in DAIDALUS](#references),
+the formula for the vertical speed error uses `v_pos_z`. This is a
+typo. DAIDALUS uses `v_vel_z_score`.
+
+The z-score of the horizontal velocity changes with the distance
+between the aircraft. A small velocity error can give large position
+errors when it is projected over a long time. If the same z-score is
+used at all distances, scenarios with large distances can dominate the
+selection of the parameters. For that reason, the z-score of the
+horizontal velocity is `h_vel_z_score_min` when the aircraft are far
+apart and grows to `h_vel_z_score_max` when they come close. Let *r*
+be the current horizontal distance between the aircraft minus the
+horizontal position error, but not less than 0, and let *D* be
+`h_vel_z_distance`. The z-score of the horizontal velocity is:
+* `h_vel_z_score_min`, if *r* ≥ *D*,
+* (1 − *r*/*D*) · `h_vel_z_score_max` + (*r*/*D*) · `h_vel_z_score_min`,
+  if *r* < *D*.
+
+The SUM parameters are listed in
+[Sensor Uncertainty Mitigation Parameters](#sensor-uncertainty-mitigation-parameters).
+They are global parameters. A `WCV_TAUMOD_SUM` detector can set its own
+values with the same keys. These values override the global values for
+that detector.
+
+To use SUM, do these steps:
+1. Configure alerters with `WCV_TAUMOD_SUM` detectors, for example with
+   `set_DO_365B()` or with the configuration file
+   [`DO_365B_SUM.conf`](https://github.com/nasa/daidalus/blob/master/Configurations/DO_365B_SUM.conf).
+1. Set the SUM parameters. The DO-365A and DO-365B configurations set
+   them to the values in the
+   [parameter table](#sensor-uncertainty-mitigation-parameters).
+1. At each time step, set the uncertainties of each aircraft after its
+   state is added. A new aircraft state has no uncertainty.
 
 # Hysteresis Logic
 
+The hysteresis logic uses previous outputs of DAIDALUS to reduce
+jitter in alerts and guidance. DAIDALUS does not keep previous
+aircraft states. When the hysteresis logic is enabled, DAIDALUS keeps
+previous alert levels, bands, and preferred resolutions. The
+hysteresis logic is enabled when `hysteresis_time` is greater than 0.
+
+DAIDALUS clears the hysteresis information in the following cases:
+* The time of the new ownship state is more than `hysteresis_time`
+  after the time of the previous ownship state.
+* The time of the new ownship state is before the time of the
+  previous ownship state.
+* The identifier of the new ownship is different from the identifier
+  of the previous ownship.
+* The configuration changes through methods such as `loadFromFile`,
+  `set_DO_365A`, `set_DO_365B`, or `disableHysteresis`. The method
+  `clearHysteresis()` also clears this information.
+
+The hysteresis logic has three parts:
+* **M of N logic** (`alerting_m`, `alerting_n`): The output is the
+  highest value that occurs at least M times in the last N values,
+  including the current one. A value counts as an occurrence of every
+  lower value. The logic is applied to alert levels, to bands regions,
+  and to the DTA status of each aircraft. It is enabled when 0 <
+  `alerting_m` ≤ `alerting_n`.
+* **Time-based persistence** (`persistence_time`): When the alert level
+  of an aircraft goes down, DAIDALUS keeps the previous level until
+  `persistence_time` has passed since that level first appeared. This
+  logic is applied after the M of N logic. It is applied to alert
+  levels. It is also applied to conflict bands when
+  `bands_persistence` is `true`.
+* **Value-based persistence** (`persistence_preferred_hdir`,
+  `persistence_preferred_hs`, `persistence_preferred_vs`,
+  `persistence_preferred_alt`): DAIDALUS keeps the previous preferred
+  direction and the previous resolution of a dimension while they are
+  still valid and one of these conditions is true:
+  `persistence_time` has not passed since the direction was selected,
+  or the new value differs from the previous value by less than the
+  parameter of that dimension.
+
+The method `disableHysteresis()` of the class `Daidalus` sets all
+hysteresis parameters to 0. The method `clearHysteresis()` clears the
+hysteresis information and keeps the parameters.
+
 # DTA Logic
+
+The DAA Terminal Area (DTA) logic switches an aircraft automatically
+to a DTA alerter when the aircraft is in a terminal area. It also
+gives special maneuver guidance when the alert is more severe than
+corrective (DO-365A, Sections 2.2.4.3.6.2 and 2.2.4.4.2).
+
+The DTA is a cylinder. Its center is at `dta_latitude` and
+`dta_longitude`, its radius is `dta_radius`, and its height is
+`dta_height`. The floor of the DTA is at altitude 0. An aircraft is
+inside the DTA when its horizontal distance to the center is less than
+or equal to `dta_radius` and its altitude is less than or equal to
+`dta_height`. When aircraft states are given in Euclidean coordinates,
+`dta_longitude` is the x coordinate and `dta_latitude` is the y
+coordinate of the center. In that case, give both values in distance
+units.
+
+The DTA logic is active when `dta_logic` is not 0, `dta_alerter` is
+not 0, and both `dta_radius` and `dta_height` are greater than 0. When
+the DTA logic is active, DAIDALUS selects the alerter as follows:
+* Ownship-centric alerting: If the ownship is inside the DTA, the
+  alerter at index `dta_alerter` is used for every traffic aircraft.
+* Intruder-centric alerting: If a traffic aircraft is inside the DTA,
+  the alerter at index `dta_alerter` is used for that aircraft.
+
+The [hysteresis logic](#hysteresis-logic) also applies to the inside or
+outside status of each aircraft.
+
+The special maneuver guidance starts when the DTA alerter is in use
+and an aircraft contributes to conflict bands of a region more severe
+than `corrective_region`, for example, `NEAR` when `corrective_region`
+is `MID`. Then:
+* Vertical speed bands and altitude bands do not give values below the
+  current value of the ownship, that is, there is no downward guidance.
+* If `dta_logic` is `-1`, horizontal direction bands saturate, that
+  is, there is no horizontal direction guidance.
+
+Use `dta_logic = 1` for departures: DAIDALUS keeps the horizontal
+direction guidance. Use `dta_logic = -1` for landings: the horizontal
+direction bands saturate. The slides [DAIDALUS v2](DAIDALUSv2.pdf)
+give this use of the two values.
+
+The following methods of the class `Daidalus` configure the DTA logic:
+`enableDTALogicWithHorizontalDirRecovery()` (sets `dta_logic = 1`),
+`enableDTALogicWithoutHorizontalDirRecovery()` (sets `dta_logic =
+-1`), `disableDTALogic()` (sets `dta_logic = 0`), `setDTALatitude`,
+`setDTALongitude`, `setDTARadius`, `setDTAHeight`, and
+`setDTAAlerter`. The method `isActiveDTALogic()` returns `true` when
+the DTA alerter is in use at the current time. The method
+`isActiveDTASpecialManeuverGuidance()` returns `true` when the special
+maneuver guidance is active.
+
+The DO-365A and DO-365B configurations set `dta_radius = 4.2 [nmi]`,
+`dta_height = 2000 [ft]`, and `dta_alerter = 2` (the Phase II
+alerter), but they set `dta_logic = 0`. Thus, to use the DTA logic
+with these configurations, enable it and set the center of the DTA.
 
 # Configurable Parameters
 
-DAIDALUS DAA capabilities can be configured either programmatically, i.e.,  using getter/setter methods ìn the class `Daidalus` or
-via a configuration file, using the method `loadFromFile` in the class `Daidalus.
+DAIDALUS DAA capabilities can be configured either programmatically, i.e.,  using getter/setter methods in the class `Daidalus` or
+via a configuration file, using the method `loadFromFile` in the class `Daidalus`.
+
+In the following tables, the column "Default" gives the value in a new
+`Daidalus` object. The files in the directory
+[`Configurations`](https://github.com/nasa/daidalus/tree/master/Configurations)
+give the values of other configurations. DAIDALUS also accepts the
+parameter names of earlier versions, which are given in parentheses
+in the first column.
 
 ## Bands Parameters
-The following is a list of parameters that can be configured
-in DAIDALUS.
 
-| Configuration Parameter | Programatic Getter/Setter | Description (Type) |
-| -- | -- | -- |
-| `lookahead_time` | `get/setLookaheadTime` | Time horizon of all DAIDALUS functions (Time) |
-| `left_trk` | `get/setLeftTrack` | Relative maximum horizontal direction maneuver to the left of current ownship direction (Angle) |
-| `right_trk` | `get/setRightTrack` | Relative maximum horizontal direction maneuver to the right of current ownship direction (Angle)|
-| `min_hs` | `get/setMinHorizontalSpeed` |Absolute minimum horizontal speed maneuver  (Speed)|
-| `max_hs` | `get/setMaxHorizontalSpeed` |Absolute maximum horizontal speed maneuver (Speed) |
-| `min_vs` | `get/setMinVerticalSpeed` | Absolute minimum vertical speed maneuver (Speed)|
-| `max_vs` | `get/setMaxVerticalSpeed` | Absolute maximum vertical speed maneuver (Speed)|
-| `min_alt` | `get/setMinAltitude` | Absolute minimum altitude maneuver (Altitude)|
-| `max_alt` | `get/setMaxAltitude` | Absolute maximum altitude maneuver (Altitude) |
-| `trk_step` | `get/setTrackStep` | Granularity of horizontal direction maneuvers (Angle)|
-| `hs_step` | `get/setHorizontalSpeedStep` | Granularity of horizontal speed maneuvers (Speed)|
-| `vs_step` | `get/setVerticalSpeedStep` | Granularity of vertical speed maneuvers (Speed)|
-| `alt_step` | `get/setAltitudeStep` | Granularity of altitude maneuvers (Altitude)|
+| Configuration Parameter | Programatic Getter/Setter | Description (Type) | Default |
+| -- | -- | -- | -- |
+| `lookahead_time` | `get/setLookaheadTime` | Time horizon of all DAIDALUS functions (Time) | 180 s |
+| `distance_filter` | `get/setDistanceFilter` | Traffic aircraft farther than this horizontal distance from the ownship are not added. Zero means no filter (Distance) | 0 NM |
+| `altitude_filter` | `get/setAltitudeFilter` | Traffic aircraft farther than this vertical distance from the ownship are not added. Zero means no filter (Distance) | 0 ft |
+| `left_hdir` (`left_trk`) | `get/setLeftHorizontalDirection` | Relative maximum horizontal direction maneuver to the left of current ownship direction (Angle) | 180 deg |
+| `right_hdir` (`right_trk`) | `get/setRightHorizontalDirection` | Relative maximum horizontal direction maneuver to the right of current ownship direction (Angle)| 180 deg |
+| `min_hs` (`min_gs`) | `get/setMinHorizontalSpeed` |Absolute minimum horizontal speed maneuver  (Speed)| 10 knot |
+| `max_hs` (`max_gs`) | `get/setMaxHorizontalSpeed` |Absolute maximum horizontal speed maneuver (Speed) | 700 knot |
+| `min_vs` | `get/setMinVerticalSpeed` | Absolute minimum vertical speed maneuver (Speed)| -6000 fpm |
+| `max_vs` | `get/setMaxVerticalSpeed` | Absolute maximum vertical speed maneuver (Speed)| 6000 fpm |
+| `min_alt` | `get/setMinAltitude` | Absolute minimum altitude maneuver (Altitude)| 100 ft |
+| `max_alt` | `get/setMaxAltitude` | Absolute maximum altitude maneuver (Altitude) | 50000 ft |
+
+## Relative Bands Parameters
+
+These parameters compute bands relative to the current value *v* of
+the ownship. Let *b* be the `below` value and *a* be the `above` value
+of a dimension. If *b* ≥ 0 and *a* ≥ 0, the range of the bands is
+[*v* − *b*, *v* + *a*]. If *b* < 0 and *a* ≥ 0, the range is
+[minimum, *v* + *a*]. If *b* ≥ 0 and *a* < 0, the range is
+[*v* − *b*, maximum]. If *b* = 0 and *a* = 0, the range is
+[minimum, maximum], that is, the bands are not relative.
+
+| Configuration Parameter | Programatic Getter/Setter | Description (Type) | Default |
+| -- | -- | -- | -- |
+| `below_relative_hs` | `get/setBelowRelativeHorizontalSpeed` | Horizontal speed below the current value (Speed) | 0 knot |
+| `above_relative_hs` | `get/setAboveRelativeHorizontalSpeed` | Horizontal speed above the current value (Speed) | 0 knot |
+| `below_relative_vs` | `get/setBelowRelativeVerticalSpeed` | Vertical speed below the current value (Speed) | 0 fpm |
+| `above_relative_vs` | `get/setAboveRelativeVerticalSpeed` | Vertical speed above the current value (Speed) | 0 fpm |
+| `below_relative_alt` | `get/setBelowRelativeAltitude` | Altitude below the current value (Altitude) | 0 ft |
+| `above_relative_alt` | `get/setAboveRelativeAltitude` | Altitude above the current value (Altitude) | 0 ft |
 
 ## Kinematic Parameters
 
-| Configuration Parameter | Programatic Getter/Setter | Description (Type) |
-| -- | -- | -- |
-| `horizontal_accel` | `get/setHorizontalAcceleration` | Horizontal acceleration used in the computation of horizontal speed maneuvers (Acceleration)|
-| `vertical_accel` | `get/setVerticalAcceleration` | Vertical acceleration used in the computation of horizontal speed maneuvers (Acceleration)|
-| `turn_rate` | `get/setTurnRate` | Turn rate used in the computation of horizontal direction manevuers (Angle/Time)|
-| `bank_angle` | `get/setBankAngle` | Bank angle used in the computation of horizontal direction manevuers (Angle)|
-| `vertical_rate` | `get/setVerticalRate` | Vertical rate used in the computation of altitude maneuvers (Speed)|
-| `recovery_stability_time` | `get/setRecoveryStabilityTime` | Time |Time delay to stabilize recovery manevuers |
+| Configuration Parameter | Programatic Getter/Setter | Description (Type) | Default |
+| -- | -- | -- | -- |
+| `step_hdir` (`trk_step`) | `get/setHorizontalDirectionStep` | Granularity of horizontal direction maneuvers (Angle)| 1 deg |
+| `step_hs` (`gs_step`) | `get/setHorizontalSpeedStep` | Granularity of horizontal speed maneuvers (Speed)| 5 knot |
+| `step_vs` (`vs_step`) | `get/setVerticalSpeedStep` | Granularity of vertical speed maneuvers (Speed)| 100 fpm |
+| `step_alt` (`alt_step`) | `get/setAltitudeStep` | Granularity of altitude maneuvers (Altitude)| 100 ft |
+| `horizontal_accel` | `get/setHorizontalAcceleration` | Horizontal acceleration used in the computation of horizontal speed maneuvers (Acceleration)| 2 m/s<sup>2</sup> |
+| `vertical_accel` | `get/setVerticalAcceleration` | Vertical acceleration used in the computation of vertical speed and altitude maneuvers (Acceleration)| 0.25 G |
+| `turn_rate` | `get/setTurnRate` | Turn rate used in the computation of horizontal direction maneuvers (Angle/Time)| 3 deg/s |
+| `bank_angle` | `get/setBankAngle` | Bank angle used in the computation of horizontal direction maneuvers (Angle)| 0 deg |
+| `vertical_rate` | `get/setVerticalRate` | Vertical rate used in the computation of altitude maneuvers (Speed)| 500 fpm |
+
+The method `setKinematicBands(type)` sets `turn_rate` to 3 deg/s when
+`type` is `true` and to 1.5 deg/s when `type` is `false`. It also sets
+`horizontal_accel`, `vertical_accel`, and `vertical_rate` to the
+default values above.
 
 ## Recovery Bands Parameters
 
-| Configuration Parameter | Programatic Getter/Setter | Description (Type) |
-| -- | -- | -- |
-| `min_horizontal_recovery` | `get/setMinHorizontalRecovery` | Minimum horizontal separation used in the computation of recovery maneuvers (Distance)|
-| `min_vertical_recovery` | `get/setMinVerticalRecovery` | Minimum vertical separation used in the computation of recovery maneuvers (Distance)|
-| `recovery_trk` | `isEnabled/setRecoveryTrackBands` | Enable computation of horizontal direction recovery maneuvers (Boolean)|
-| `recovery_hs` | `isEnabled/setRecoveryHorizontalSpeedBands` | Enable computation of horizontal speed recovery maneuvers (Boolean)|
-| `recovery_vs` | `isEnabled/setRecoveryVerticalSpeedBands` | Enable computation of vertical speed recovery maneuvers (Boolean)|
-| `recovery_alt` | `isEnabled/setRecoveryAltitudeBands` | Enable computation of altitude recovery maneuvers (Boolean)|
+| Configuration Parameter | Programatic Getter/Setter | Description (Type) | Default |
+| -- | -- | -- | -- |
+| `min_horizontal_recovery` | `get/setMinHorizontalRecovery` | Minimum horizontal separation used in the computation of recovery maneuvers (Distance)| 0 NM |
+| `min_vertical_recovery` | `get/setMinVerticalRecovery` | Minimum vertical separation used in the computation of recovery maneuvers (Distance)| 0 ft |
+| `recovery_hdir` (`recovery_trk`) | `isEnabledRecoveryHorizontalDirectionBands/setRecoveryHorizontalDirectionBands` | Enable computation of horizontal direction recovery maneuvers (Boolean)| `true` |
+| `recovery_hs` (`recovery_gs`) | `isEnabledRecoveryHorizontalSpeedBands/setRecoveryHorizontalSpeedBands` | Enable computation of horizontal speed recovery maneuvers (Boolean)| `true` |
+| `recovery_vs` | `isEnabledRecoveryVerticalSpeedBands/setRecoveryVerticalSpeedBands` | Enable computation of vertical speed recovery maneuvers (Boolean)| `true` |
+| `recovery_alt` | `isEnabledRecoveryAltitudeBands/setRecoveryAltitudeBands` | Enable computation of altitude recovery maneuvers (Boolean)| `true` |
 
 ## Collision Avoidance Bands Parameters
 
-| Configuration Parameter | Programatic Getter/Setter | Description (Type) |
-| -- | -- | -- |
-| `ca_bands` | `isEnabled/setCollisionAvoidanceBands` | Enable computation of collision avoidance maneuvers (Boolean)|
-| `ca_factor` | `get/setCollisionAvoidanceBandsFactor` | Factor to reduce min horizontal/vertical recovery separation when computing collision avoidance maneuvers (Scalar in (0,1])|
-| `horizontal_nmac` | `get/setHorizontalNMAC` | Horizontal NMAC (Distance) |
-| `vertical_nmac` | `get/setVerticalNMAC` | Vertical NMAC (Distance)|
-| `contour_thr` | `get/setHorizontalContourThreshold` | Threshold
-| relative to ownship horizontal direction for the computation of
-| horizontal contours a.k.a. "blobs" (Angle) |
+| Configuration Parameter | Programatic Getter/Setter | Description (Type) | Default |
+| -- | -- | -- | -- |
+| `ca_bands` | `isEnabledCollisionAvoidanceBands/setCollisionAvoidanceBands` | Enable computation of collision avoidance maneuvers (Boolean)| `false` |
+| `ca_factor` | `get/setCollisionAvoidanceBandsFactor` | Factor to reduce min horizontal/vertical recovery separation when computing collision avoidance maneuvers (Scalar in [0,1))| 0.1 |
+| `horizontal_nmac` | `get/setHorizontalNMAC` | Horizontal NMAC (Distance) | 500 ft |
+| `vertical_nmac` | `get/setVerticalNMAC` | Vertical NMAC (Distance)| 100 ft |
+
+## Horizontal Contour Parameters
+
+| Configuration Parameter | Programatic Getter/Setter | Description (Type) | Default |
+| -- | -- | -- | -- |
+| `contour_thr` | `get/setHorizontalContourThreshold` | Threshold relative to ownship horizontal direction for the computation of horizontal contours, a.k.a. "blobs" (Angle) | 180 deg |
 
 ## Alerting Logic Parameters
 
+The section [Alerters](#alerters) explains these parameters.
+
+| Configuration Parameter | Programatic Getter/Setter | Description (Type) | Default |
+| -- | -- | -- | -- |
+| `alerters` | `addAlerter`, `clearAlerters`, `getAlerterAt` | List of alerter identifiers. Each alerter has its own parameters (see [Configuring Alerters](#configuring-alerters)) (List of strings) | none |
+| `ownship_centric_alerting` | `isAlertingLogicOwnshipCentric/setAlertingLogic` | If `true`, the alerter of the ownship is used for all traffic aircraft. If `false`, the alerter of each traffic aircraft is used (Boolean) | `true` |
+| `corrective_region` | `get/setCorrectiveRegion` | Region that defines the corrective level of every alerter (`FAR`, `MID`, or `NEAR`) | `NEAR` |
+| `bands_add_time_to_maneuver` | `isEnabledBandsAddTimeToManeuver/setBandsAddTimeToManeuver` | If `true`, the time to maneuver is considered against the alerting time when peripheral bands are computed. This was the behavior of v1 and v2.0.1 (Boolean) | `false` |
+
 ## Hysteresis Parameters
+
+The section [Hysteresis Logic](#hysteresis-logic) explains these
+parameters.
+
+| Configuration Parameter | Programatic Getter/Setter | Description (Type) | Default |
+| -- | -- | -- | -- |
+| `recovery_stability_time` | `get/setRecoveryStabilityTime` | Time delay to stabilize recovery maneuvers (Time) | 3 s |
+| `hysteresis_time` (`resolution_hysteresis_time`) | `get/setHysteresisTime` | Hysteresis logic is enabled when this value is greater than 0. Previous outputs older than this time are cleared (Time) | 0 s |
+| `persistence_time` | `get/setPersistenceTime` | Time that an alert level, and a conflict band when `bands_persistence` is `true`, persists after it first appears (Time) | 0 s |
+| `bands_persistence` | `isEnabledBandsPersistence/setBandsPersistence` | Enable time-based persistence of conflict bands (Boolean) | `false` |
+| `persistence_preferred_hdir` (`max_delta_resolution_hdir`) | `get/setPersistencePreferredHorizontalDirectionResolution` | Persistence of the preferred horizontal direction resolution (Angle) | 0 deg |
+| `persistence_preferred_hs` (`max_delta_resolution_hs`) | `get/setPersistencePreferredHorizontalSpeedResolution` | Persistence of the preferred horizontal speed resolution (Speed) | 0 knot |
+| `persistence_preferred_vs` (`max_delta_resolution_vs`) | `get/setPersistencePreferredVerticalSpeedResolution` | Persistence of the preferred vertical speed resolution (Speed) | 0 fpm |
+| `persistence_preferred_alt` (`max_delta_resolution_alt`) | `get/setPersistencePreferredAltitudeResolution` | Persistence of the preferred altitude resolution (Altitude) | 0 ft |
+| `alerting_m` | `getAlertingParameterM/setAlertingMofN` | Parameter M of the M of N logic (Integer) | 0 |
+| `alerting_n` | `getAlertingParameterN/setAlertingMofN` | Parameter N of the M of N logic (Integer) | 0 |
+
+The DO-365A and DO-365B configurations set `hysteresis_time = 5 [s]`,
+`persistence_time = 4 [s]`, `bands_persistence = true`,
+`persistence_preferred_hdir = 15 [deg]`, `persistence_preferred_hs =
+100 [knot]`, `persistence_preferred_vs = 250 [fpm]`,
+`persistence_preferred_alt = 250 [ft]`, `alerting_m = 2`, and
+`alerting_n = 4`.
 
 ## Sensor Uncertainty Mitigation Parameters
 
+The section [Sensor Uncertainty Mitigation](#sensor-uncertainty-mitigation)
+explains these parameters. The z-scores have no units. The column
+"DO-365A/B" gives the values in the DO-365A and DO-365B
+configurations.
+
+| Configuration Parameter | Programatic Getter/Setter | Description (Type) | Default | DO-365A/B |
+| -- | -- | -- | -- | -- |
+| `h_pos_z_score` | `get/setHorizontalPositionZScore` | Number of standard deviations of the horizontal position (Scalar) | 0 | 1.5 |
+| `h_vel_z_score_min` | `get/setHorizontalVelocityZScoreMin` | Number of standard deviations of the horizontal velocity when the aircraft are far apart (Scalar) | 0 | 0.5 |
+| `h_vel_z_score_max` | `get/setHorizontalVelocityZScoreMax` | Number of standard deviations of the horizontal velocity when the aircraft are close together (Scalar) | 0 | 1.0 |
+| `h_vel_z_distance` | `get/setHorizontalVelocityZDistance` | Distance at which the z-score of the horizontal velocity starts to change from `h_vel_z_score_min` to `h_vel_z_score_max` (Distance) | 0 NM | 5 NM |
+| `v_pos_z_score` | `get/setVerticalPositionZScore` | Number of standard deviations of the vertical position (Scalar) | 0 | 0.75 |
+| `v_vel_z_score` | `get/setVerticalSpeedZScore` | Number of standard deviations of the vertical speed (Scalar) | 0 | 1.5 |
+
 ## DAA Terminal Area (DTA) Parameters
+
+The section [DTA Logic](#dta-logic) explains these parameters.
+
+| Configuration Parameter | Programatic Getter/Setter | Description (Type) | Default |
+| -- | -- | -- | -- |
+| `dta_logic` | `enableDTALogicWithHorizontalDirRecovery`, `enableDTALogicWithoutHorizontalDirRecovery`, `disableDTALogic` | 0: DTA logic disabled. 1: DTA logic enabled, horizontal direction guidance kept (for departures). -1: DTA logic enabled, horizontal direction bands saturate (for landings) (Integer) | 0 |
+| `dta_latitude` | `getDTAPosition/setDTALatitude` | Latitude of the center of the DTA, or y coordinate in Euclidean coordinates (Angle or Distance) | 0 deg |
+| `dta_longitude` | `getDTAPosition/setDTALongitude` | Longitude of the center of the DTA, or x coordinate in Euclidean coordinates (Angle or Distance) | 0 deg |
+| `dta_radius` | `get/setDTARadius` | Radius of the DTA (Distance) | 0 NM |
+| `dta_height` | `get/setDTAHeight` | Height of the DTA (Altitude) | 0 ft |
+| `dta_alerter` | `get/setDTAAlerter` | Index of the alerter that is used inside the DTA (Integer) | 0 |
+
+## Low Airspeed Parameters
+
+These parameters change the computation of horizontal direction bands
+when the airspeed of the ownship is less than `airspeed_thr`. In that
+case, the horizontal direction bands are computed with a horizontal
+speed of `airspeed_thr`. The [hysteresis logic](#hysteresis-logic) also
+applies to the decision whether the airspeed is below the threshold.
+
+| Configuration Parameter | Programatic Getter/Setter | Description (Type) | Default |
+| -- | -- | -- | -- |
+| `airspeed_thr` (`min_airspeed`) | `get/setAirspeedThreshold` | Airspeed threshold (Speed) | 0 knot |
+| `hdir_bands_below_as_thr` (`hdir_bands_below_min_as`) | `get/setHorizontalDirBandsBelowAirspeedThr` | Horizontal direction bands when the airspeed is below `airspeed_thr`. 0: Special logic disabled. 1: Instantaneous bands. -1: Kinematic bands (Integer) | 0 |
 
 ## Considerations
 
 The following restrictions apply to these parameters.
 * `lookahead_time` is positive.
-* `left_trk` and `right_tk` are non-negative and less than 180
-  degrees. 
+* `distance_filter` and `altitude_filter` are non-negative.
+* `left_hdir` and `right_hdir` are non-negative and less than or
+  equal to 180 degrees.
 * `min_hs` is non-negative and strictly less than `max_hs`.
 * `min_vs` is strictly less than `max_vs`. Typically, `min_vs` is negative and
 `max_vs` is positive.
 * `min_alt` is non-negative and strictly less than `max_alt`.
-* `trk_step`, `hs_step`, `vs_step`, and `alt_step` are strictly
-positive small values.
+* `step_hdir`, `step_hs`, `step_vs`, and `step_alt` are strictly
+positive small values. `step_hdir` is less than 180 degrees.
 *  `horizontal_accel` is non-negative. If zero, horizontal speed maneuvers are computed
    assuming instantaneous speed changes.
-*  `vertical_accel` is non-negative. If zero, vertical speed maneuvers are computed
-assuming instantaneous speed changes.
+*  `vertical_accel` is non-negative. If zero, vertical speed and
+   altitude maneuvers are computed assuming instantaneous changes.
 * `turn_rate` and `bank_angle` are non-negative, but only one
-  of them can be non-zero. If both are zero, horizontal direction
+  of them can be non-zero. The setter of one of them sets the other
+  one to zero. If both are zero, horizontal direction
   maneuvers are computed assuming instantaneous direction changes.
 * `vertical_rate` is non-negative. If zero, altitude maneuvers are
 computed assuming instantaneous altitude changes.
 * `recovery_stability_time` is a small non-negative value.
-* `min_horizontal_recovery` is a positive number greater than or
-equal to `horizontal_nmac`.
-* `min_vertical_recovery` is a positive number greater than or
-equal to `vertical_nmac`.
-* `ca_factor` is a positive number less than 1. When computing
+* `min_horizontal_recovery` and `min_vertical_recovery` are
+  non-negative. If `min_horizontal_recovery` is zero, DAIDALUS uses
+  the horizontal miss distance of the TCAS II RA thresholds at the
+  altitude of the ownship. If `min_vertical_recovery` is zero, DAIDALUS
+  uses the vertical threshold of the TCAS II RA thresholds at the
+  altitude of the ownship.
+* `ca_factor` is a non-negative number less than 1. When computing
   collision avoidance maneuvers, the volume defined by
   `min_horizontal_recovery` and `min_vertical_recovery` is iteratively
   reduced by this factor until either a recovery maneuver that avoid this
@@ -1183,6 +1700,10 @@ degrees.  This threshold limits the search of contours relative to
 the ownship current direction.  If zero, only contours that are in the current ownship
 trajectory are computed. If 180, all contours are
 computed. 
+* `hysteresis_time` and `persistence_time` are non-negative.
+* `alerting_m` and `alerting_n` are non-negative. The M of N logic is
+  enabled when 0 < `alerting_m` ≤ `alerting_n`.
+* `corrective_region` is `FAR`, `MID`, or `NEAR`.
 
 When appropriate, explicit units can be provided when configuring these parameters
 either using a file or programmatically.  For example,  in a configuration file,
@@ -1192,91 +1713,147 @@ max_hs = 700.0 [knot]
 ```
 The following configuration can also be achieved using the method
 ```java
-daa.setMaxGroundSpeed(700.0,"knot");
+daa.setMaxHorizontalSpeed(700.0,"knot");
 ```
 If no units are provided, internal units are assumed, i.e., meters for
 distance, seconds for time, radians for angles, and so on.
 
-## Pre-Defined Configurations
-The directory [`Configurations`](https://github.com/nasa/daidalus/tree/master/Configurations) includes the following configurations files
-that are related to RTCA SC-228 MOPS Phase I.
+## Recommendations
 
-* [`WC_SC_228_std.txt`](https://github.com/nasa/daidalus/blob/master/Configurations/WC_SC_228_std.txt):
-  This configuration implements the alerting and maneuvering guidance
-  logics for a the standard definiton of DAA Well-Clear provided in 
-  MOPS  Section 2.2.4.3.1 (also see Appendix C). The configuration uses
-  minimum average alerting time and hazard thresholds for computing
-  preventive, corrective, and warning alerts and guidance. The
-  maneuver guidance logic assumes instantaneous
-  maneuvers. Furthermore, recovery bands saturate at violation of the
-  cylinder defined by `DMOD` and `ZTHR`. This configuration is used by
-  default when a `Daidalus` object is created. However, this
-  configuration should only be used as reference to an ideal algorithm
-  with perfect information.
-  This configuration can be obtained as follows.
+The following rules give a consistent configuration. DAIDALUS does not
+check them.
+1. In each alert level, `lookahead_time` ≥ `early_alerting_time` ≥
+   `alerting_time`. DAIDALUS predicts violations only up to
+   `lookahead_time`. Thus, a longer alerting time has no effect.
+1. All alerters have the same number of alert levels. When a standard
+   defines fewer levels for one alerter, repeat the configuration of a
+   level so that the alerter has the same number of levels as the
+   others. For example, DO-365A and DO-365B define three alert levels
+   (preventive, corrective, and warning) for en-route operations
+   (Phase I), but one alert level for terminal area operations
+   (Phase II). Thus, `DWC_Phase_II` repeats the same detector and the
+   same alerting times in three levels, with the regions `NONE`, `MID`,
+   and `NEAR`. For the same reason, all alerters of DO-365A and DO-365B
+   have three levels.
+1. In each alerter, the alert levels are given in order from the
+   greatest volume to the smallest volume. Level 1 has the greatest
+   volume, and the volume of each level includes the volumes of the
+   levels with higher numbers. The alerting logic assumes that a
+   violation of a level implies a violation of every level with a
+   lower number.
+1. In each alerter, one alert level has the region given by
+   `corrective_region`. This level defines the corrective volume of
+   the alerter.
+1. For each alerter, find its smallest alert volume, that is, the
+   volume of its most severe level. The recovery volume, which
+   `min_horizontal_recovery` and `min_vertical_recovery` define, is
+   the same as the greatest of these smallest volumes over all
+   alerters. For example, in the DO-365B configurations, the most
+   severe levels have the horizontal thresholds 0.66 NM, 1500 ft, and
+   2200 ft, and the vertical threshold 450 ft. Thus, these
+   configurations set `min_horizontal_recovery = 0.66 [nmi]` and
+   `min_vertical_recovery = 450 [ft]`. If one of these parameters is
+   0, DAIDALUS uses the TCAS II RA thresholds at the altitude of the
+   ownship (see [Considerations](#considerations)).
+1. The NMAC (Near Midair Collision) volume, which `horizontal_nmac`
+   and `vertical_nmac` define, is smaller than the recovery volume and
+   the volumes of all alert levels of all alerters, and is included in
+   them. The NMAC volume is typically defined as 500 ft horizontally
+   and 100 ft vertically, which are the default values. DAIDALUS lets
+   you define a different NMAC volume, as appropriate for the type of
+   aircraft, for example, small or medium-size UAVs.
+
+## Pre-Defined Configurations
+The directory [`Configurations`](https://github.com/nasa/daidalus/tree/master/Configurations) includes the following configuration files.
+Each file can be loaded with `loadFromFile`. The text below also gives
+the method that achieves the same configuration programmatically.
+
+* [`DO_365B_SUM.conf`](https://github.com/nasa/daidalus/blob/master/Configurations/DO_365B_SUM.conf):
+  This configuration implements the alerting and maneuver guidance
+  logics of DO-365B with SUM. It configures the alerters
+  `DWC_Phase_I_SUM`, `DWC_Phase_II_SUM`, and `DWC_Non_Coop_SUM` (see
+  [Alerters](#alerters)) with intruder-centric alerting, kinematic
+  maneuvers with a turn rate of 3 deg/s, recovery bands until NMAC,
+  the [hysteresis logic](#hysteresis-logic), and the
+  [SUM parameters](#sensor-uncertainty-mitigation-parameters). This
+  configuration can be obtained as follows.
   ```java
   Daidalus daa  = new Daidalus();
+  daa.set_DO_365B();
   ```
-  
-* [`WC_SC_228_nom_a.txt`](https://github.com/nasa/daidalus/blob/master/Configurations/WC_SC_228_nom_a.txt): This
+
+* [`DO_365B_no_SUM.conf`](https://github.com/nasa/daidalus/blob/master/Configurations/DO_365B_no_SUM.conf):
+  This configuration is the same as `DO_365B_SUM.conf`, but its
+  alerters, `DWC_Phase_I`, `DWC_Phase_II`, and `DWC_Non_Coop`, do not
+  use SUM. This configuration can be obtained as follows.
+  ```java
+  Daidalus daa  = new Daidalus();
+  daa.set_DO_365B(true,false);
+  ```
+
+* [`DO_365A_SUM.conf`](https://github.com/nasa/daidalus/blob/master/Configurations/DO_365A_SUM.conf) and
+  [`DO_365A_no_SUM.conf`](https://github.com/nasa/daidalus/blob/master/Configurations/DO_365A_no_SUM.conf):
+  These configurations implement DO-365A with and without SUM,
+  respectively. They are the same as the DO-365B configurations, but
+  without the non-cooperative alerter (see
+  [Configuring `Daidalus` Object](#configuring-daidalus-object)). They
+  can be obtained with `set_DO_365A()` and `set_DO_365A(true,false)`,
+  respectively. The only difference is that these files set
+  `airspeed_thr = 10 [knot]`, while the methods set it to 0. This
+  parameter has no effect in these configurations, because
+  `hdir_bands_below_as_thr = 0`.
+
+* [`Buffered_DWC_SC_228_nom_a.conf`](https://github.com/nasa/daidalus/blob/master/Configurations/Buffered_DWC_SC_228_nom_a.conf): This
   configuration corresponds to a nominal instantiation of DAIDALUS for
   the class of aircraft that are able to perform a turn rate of 1.5
-  deg/s and meet the performance maneuverability listed in
-  MOPS Section 1.2.3 System Limitations.
+  deg/s.
   In this configuration, the alerting and maneuvering guidance logics
-  use buffered definitions of preventive, corrective, and warning
-  volumes to accommodate for certain types of sensor uncertainty.
-  The maneuver guidance logic assumes kinematic maneuvers
+  use the buffered alerter `Buffered_DWC_Phase_I`. Its thresholds are
+  larger than the thresholds of `DWC_Phase_I` (`WCV_DTHR = 1.0 [nmi]`
+  in all levels and `WCV_ZTHR = 750 [ft]` in the preventive level) to
+  accommodate for certain types of sensor uncertainty. Alerting is
+  ownship-centric. The maneuver guidance logic assumes kinematic
   maneuvers. Furthermore, recovery bands are computed until NMAC.
-  The only difference between configurations `WC_SC_228_nom_a.txt` and
-  `WC_SC_228_nom_b.txt` is the turn rate.
+  The only difference between configurations `Buffered_DWC_SC_228_nom_a.conf` and
+  `Buffered_DWC_SC_228_nom_b.conf` is the turn rate.
   This configuration can be obtained as follows. 
   ```java
   Daidalus daa  = new Daidalus();
-  daa.set_Buffered_WC_SC_228_MOPS(false);
+  daa.set_Buffered_WC_DO_365(false);
   ```
 
-* [`WC_SC_228_nom_b.txt`](https://github.com/nasa/daidalus/blob/master/Configurations/WC_SC_228_nom_b.txt): This
-  configuration corresponds to a nominal instantiation of DAIDALUS for
-  the class of aircraft that are able to perform a turn rate of 3.0
-  deg/s and meet the performance maneuverability listed in
-  MOPS Section 1.2.3 System Limitations.
-  In this configuration, the alerting and maneuvering guidance logics
-  use buffered definitions of preventive, corrective, and warning
-  volumes to accommodate for certain types of sensor uncertainty.
-  The maneuver guidance logic assumes kinematic maneuvers
-  maneuvers. Furthermore, recovery bands are computed until NMAC.
-  The only difference between configurations `WC_SC_228_nom_a.txt` and
-  `WC_SC_228_nom_b.txt` is the turn rate.
+* [`Buffered_DWC_SC_228_nom_b.conf`](https://github.com/nasa/daidalus/blob/master/Configurations/Buffered_DWC_SC_228_nom_b.conf): This
+  configuration is the same as `Buffered_DWC_SC_228_nom_a.conf`, but
+  for the class of aircraft that are able to perform a turn rate of 3.0
+  deg/s.
   This configuration can be obtained as follows. 
   ```java
   Daidalus daa  = new Daidalus();
-  daa.set_Buffered_WC_SC_228_MOPS(true);
+  daa.set_Buffered_WC_DO_365(true);
   ```
 
-* [`WC_SC_228_min.txt`](https://github.com/nasa/daidalus/blob/master/Configurations/WC_SC_228_min.txt): This
-  configuration corresponds to the minimum detect and avoid
-  threshold values used for the generation of the encounter
-  characterization files in Appendix P.
-  In this configuration, the alerting and maneuvering guidance logics use late alerting
-  time and hazard volumes for computing preventive, corrective, and warning alerts and
-  guidance. The maneuver guidance logic assumes instantaneous
-  maneuvers. Furthermore, recovery bands are computed until NMAC.
-  This configuration should only be used to check the performance of an actual
-  implementation against the minimum values in the
-  encounter characterization files in Appendix P.
-  
-* [`WC_SC_228_max.txt`](https://github.com/nasa/daidalus/blob/master/Configurations/WC_SC_228_max.txt): This
-  configuration corresponds to the maximum detect and avoid
-  threshold values used for the generation of the encounter
-  characterization files in Appendix P.
-  In this configuration, the alerting and maneuvering guidance logics use early alerting
-  time and the non-hazard volumes for computing preventive, corrective, and warning alerts and
-  guidance. The maneuver guidance logic assumes instantaneous
-  maneuvers. Furthermore, recovery bands are computed until NMAC.
-  This configuration should only be used to check the performance of an actual
-  implementation against the maximum values in the
-  encounter characterization files in Appendix P.
+* [`CD3D.conf`](https://github.com/nasa/daidalus/blob/master/Configurations/CD3D.conf):
+  This configuration has one alert level. Its detector is a cylinder
+  (`CDCylinder`) with `D = 5 [nmi]` and `H = 1000 [ft]`, its alerting
+  time is 180 s, and its region is `NEAR`. The maneuver guidance logic
+  assumes instantaneous maneuvers. This configuration can be obtained
+  as follows.
+  ```java
+  Daidalus daa  = new Daidalus();
+  daa.set_CD3D();
+  ```
+
+* [`TCAS3D.conf`](https://github.com/nasa/daidalus/blob/master/Configurations/TCAS3D.conf):
+  This configuration corresponds to an ideal TCAS II logic. It has two
+  alert levels: the TCAS II TA thresholds with region `NONE` and the
+  TCAS II RA thresholds with region `NEAR`. The lookahead time is
+  60 s, and the maneuver guidance logic assumes kinematic maneuvers
+  with a vertical rate of 1500 fpm. This configuration can be obtained
+  as follows.
+  ```java
+  Daidalus daa  = new Daidalus();
+  daa.set_TCASII();
+  ```
 
 # Batch Simulation and Analysis Tools
 DAIDALUS includes utilities for batch simulation and for
@@ -1371,14 +1948,17 @@ the local Euclidean coordinate system.
 
 Wind can be added to generated scenarios. The command
 ```
-$ <DAIDALUS_DIR>/Java/DAAGenerator --backward 100 --forward 20 --lat 40.754377 --lon -74.007436 --wind_speed='40[kn]' --wind_from='170[deg]' --out C1_0_120_W.daa C1.txt
+$ <DAIDALUS_DIR>/Java/DAAGenerator --backward 100 --forward 20 --loc NY.loc --wind_speed='40[kn]' --wind_from='170[deg]' --out C1_0_120_W.daa C1.txt
 ```
 generates the file
-[`C0_1_120_W.daa`](https://github.com/nasa/daidalus/blob/master/Scenarios/C1_0_120_W.daa)
+[`C1_0_120_W.daa`](https://github.com/nasa/daidalus/blob/master/Scenarios/C1_0_120_W.daa)
 from
 [`C1.txt`](https://github.com/nasa/daidalus/blob/master/Scenarios/C1.txt),
 where the states at time 0 are projected 100 seconds backward and 20 seconds forward with a southerly
-wind blowing from 170 degrees at 40 knots. 
+wind blowing from 170 degrees at 40 knots. The file
+[`NY.loc`](https://github.com/nasa/daidalus/blob/master/Scenarios/NY.loc)
+gives the latitude and longitude of the origin of the local Euclidean
+coordinate system.
 
 A complete list of options accepted by `DAAGenerator` is provided
 using the option '--help'.
@@ -1392,9 +1972,10 @@ computes alerting and DAA metrics in a comma separated value
 configuration files. For example,
 ```
 $ <DAIDALUS_DIR>/Java/DaidalusAlerting --config Configurations/DO_365B_no_SUM.conf Scenarios/H1.daa 
-Generating CSV file H1.csv 
+Processing DAIDALUS file Scenarios/H1.daa
+Generating CSV file H1_DO_365B_no_SUM.csv
 ```
-generates the file `H1.csv` with  alerting information computed by DAIDALUS 
+generates the file `H1_DO_365B_no_SUM.csv` with  alerting information computed by DAIDALUS 
 for the encounter
 [H1.daa](https://github.com/nasa/daidalus/blob/master/Scenarios/H1.daa)
 assuming [DO-365B (without Sensor Uncertainty Mitigation)](https://github.com/nasa/daidalus/blob/master/Configurations/DO_365B_no_SUM.conf ) configuration. 
@@ -1421,20 +2002,32 @@ produces guidance and alerting
 information in a graphical form. For example, 
 ```
 <DAIDALUS_DIR>/Java/DrawMultiBands --config Configurations/DO_365B_no_SUM.conf Scenarios/H1.daa 
-Writing file H1.draw, which can be processed with the Python script drawmultibands.py 
+Writing file H1_DO_365B_no_SUM.draw, which can be processed with the Python script drawmultibands.py
 ```
-produces the file `H1.draw`, which can be processed with the Python 
+produces the file `H1_DO_365B_no_SUM.draw`, which can be processed with the Python 
 script
 [`drawmultibands.py`](https://github.com/nasa/daidalus/blob/master/Scripts/drawmultibands.py),
 e.g.,
 ```
-<DAIDALUS_DIR>/Scripts/drawmultibands.py H1.draw 
-Writing H1.pdf 
+<DAIDALUS_DIR>/Scripts/drawmultibands.py H1_DO_365B_no_SUM.draw
+Reading H1_DO_365B_no_SUM.draw
+Writing PDF file H1.pdf
 ```
-to generate a PDF file displaying manuever 
+to generate a PDF file displaying maneuver 
 guidance information for the encounter [`H1.daa`](https://github.com/nasa/daidalus/blob/master/Scenarios/H1.daa)
 assuming [DO-365B (without Sensor Uncertainty Mitigation)](https://github.com/nasa/daidalus/blob/master/Configurations/DO_365B_no_SUM.conf)
+configuration.
 
+## Printing Encounters with `DAAEcho`
+The program `DAAEcho`, which is available in
+[Java](https://github.com/nasa/daidalus/blob/master/Java/src/DAAEcho.java),
+prints back a configuration and an encounter file. If the option
+`--config` is given, the program prints the configuration first. If
+the encounter is in local Euclidean coordinates and a location is
+given, for example, with the option `--loc`, the program prints the
+encounter in geodesic coordinates. The option `--out` writes the output
+to a file. A complete list of options is provided using the option
+`--help`.
 
 ## DAA Simulations with `DAA-Displays`
 For better visualization of DAIDALUS encounters, the utility
@@ -1442,6 +2035,22 @@ For better visualization of DAIDALUS encounters, the utility
 provides graphical simulation tools designed to support DAA configuration and
 analysis. `DAA-Displays` 
 is available under NASA Open Source Agreement at [GitHub](https://github.com/nasa/daa-displays).
+
+# References
+
+* C. Muñoz, A. Narkawicz, G. Hagen, J. Upchurch, A. Dutle,
+  M. Consiglio, and J. Chamberlain,
+  "[DAIDALUS: Detect and Avoid Alerting Logic for Unmanned Systems](https://shemesh.larc.nasa.gov/fm/papers/dasc2015-munoz.pdf),"
+  in *Proceedings of the 34th Digital Avionics Systems Conference
+  (DASC 2015)*, Prague, Czech Republic, 2015
+  ([BibTeX](https://shemesh.larc.nasa.gov/fm/papers/DASC2015.bib)).
+  This paper describes version 1 of DAIDALUS.
+* A. Narkawicz, C. Muñoz, and A. Dutle,
+  "[Sensor Uncertainty Mitigation and Dynamic Well Clear Volumes in DAIDALUS](https://shemesh.larc.nasa.gov/fm/papers/DASC2018-DAIDALUS-draft.pdf),"
+  in *Proceedings of the 37th Digital Avionics Systems Conference
+  (DASC 2018)*, London, England, UK, 2018
+  ([BibTeX](https://shemesh.larc.nasa.gov/fm/papers/DASC2018-DAIDALUS.bib)).
+  This paper describes version 2 of DAIDALUS.
 
 # Contact
 

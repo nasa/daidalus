@@ -72,10 +72,7 @@ std::string ParameterEntry::format(const std::string& u, double d, int p) {
 		}
 	} else {
 		if (p < 0) {
-//			return std::to_string(d); // not portable
-			std::ostringstream oss;
-			oss << d << "";
-			return oss.str();
+			return FmDouble(d);
 		} else {
 			return FmPrecision(d,p);
 		}

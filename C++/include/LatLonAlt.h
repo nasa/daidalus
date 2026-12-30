@@ -47,12 +47,12 @@ public:
 	/** Make a LatLonAlt at (0,0,0) */
 	LatLonAlt();
 
-	/** Are these two LatLonAlt objects equal? */
+	/** Are these two LatLonAlt objects equal? The test is the test of the Java
+	 * equals(): a NaN component is equal to a NaN component, and 0.0 is not
+	 * equal to -0.0. */
 	bool operator == (const LatLonAlt& v) const;
 	/** Are these two LatLonAlt objects unequal? */
 	bool operator != (const LatLonAlt& v) const;
-
-	LatLonAlt& operator= (const LatLonAlt& lla);
 
 	/** Are these two LatLonAlt objects equal? */
 	bool equals(const LatLonAlt& v) const;

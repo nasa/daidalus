@@ -511,7 +511,8 @@ public final class LatLonAlt {
 
 		if (dms.length >= 1) {
 			degrees = Util.parse_double(dms[0]);
-			sgn = Util.sign(degrees);
+			// "-0" parses as negative zero, for which Util.sign returns +1, so read the sign bit.
+			sgn = Double.doubleToRawLongBits(degrees) < 0 ? -1 : 1;
 			if (dms.length >= 2) {
 				minutes = Util.parse_double(dms[1]);
 				if (dms.length >= 3) {
@@ -672,7 +673,7 @@ public final class LatLonAlt {
 	 * */
 	public static LatLonAlt parse(String str) {
 		String[] fields = str.split(Constants.wsPatternParens);
-		if (fields[0].equals("")) {
+		if (fields.length > 0 && fields[0].equals("")) {
 			fields = Arrays.copyOfRange(fields,1,fields.length);
 		}
 		try {

@@ -34,12 +34,6 @@ void MofN::setMofN(int m, int n, int val) {
 MofN::MofN() : m_(0), n_(0), max_(-1) {}
 
 /*
- * Creates a copy of M of N object
- */
-MofN::MofN(const MofN& mofn) : m_(mofn.m_), n_(mofn.n_), max_(mofn.max_),
-    queue_(mofn.queue_) {}
-
-/*
  * Reset M of N object with a given initial value
  */
 void MofN::reset(int val) {

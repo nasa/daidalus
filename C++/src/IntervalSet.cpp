@@ -32,18 +32,48 @@ IntervalSet::IntervalSet(const IntervalSet& l) {
 	memcpy(r,l.r,sizeof(Interval)*length);
 }
 
+IntervalSet& IntervalSet::operator=(const IntervalSet& l) {
+	if (this != &l) {
+		length = l.length;
+		memcpy(r,l.r,sizeof(Interval)*length);
+	}
+	return *this;
+}
+
 IntervalSet::IntervalSet(const std::vector<Interval>& v) {//: error("IntervalSet") {
+	if (v.size() > (std::vector<Interval>::size_type) max_intervals) {
+		std::cout << "ERROR: IntervalSet is full, fixing this requires a recompile" << endl;
+		exit(1);
+	}
 	length = static_cast<int>(v.size());
-	memcpy(r,&v[0],sizeof(Interval)*length);
+	for (int i = 0; i < length; i++) {
+		r[i] = v[i];
+	}
 }
 
 std::vector<Interval> IntervalSet::toVector() const {
 	std::vector<Interval> v = std::vector<Interval>();
 	v.reserve(length); // note: reserve() is appropriate because we exclusively use push_back to populate the vector
 	for (int i = 0; i < length; i++) {
-		v.push_back(v[i]);
+		v.push_back(r[i]);
 	}
 	return v;
+}
+
+bool IntervalSet::operator==(const IntervalSet& s) const {
+	if (length != s.length) {
+		return false;
+	}
+	for (int i = 0; i < length; i++) {
+		if (!(r[i] == s.r[i])) {
+			return false;
+		}
+	}
+	return true;
+}
+
+bool IntervalSet::operator!=(const IntervalSet& s) const {
+	return !(*this == s);
 }
 
 void IntervalSet::clear() {

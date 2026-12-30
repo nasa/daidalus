@@ -113,6 +113,7 @@ Daidalus::Daidalus(const Detection3D& det, double T) : error("Daidalus"), core_(
  *   when type is false.
  * - Configure Sensor Uncertainty Migitation (SUM) when sum is true
  * - Bands don't saturate until NMAC
+ * - Airspeed threshold (airspeed_thr) is set to 10 knots
  */
 void Daidalus::set_DO_365A(bool type, bool sum) {
   core_.parameters.set_DO_365A(type,sum);
@@ -128,6 +129,7 @@ void Daidalus::set_DO_365A(bool type, bool sum) {
  *   when type is false.
  * - Configure Sensor Uncertainty Migitation (SUM) when sum is true
  * - Bands don't saturate until NMAC
+ * - Airspeed threshold (airspeed_thr) is set to 0 knots
  */
 void Daidalus::set_DO_365B(bool type, bool sum) {
 	core_.parameters.set_DO_365B(type, sum);
@@ -2642,9 +2644,9 @@ bool Daidalus::isAlertingLogicOwnshipCentric() const {
 }
 
 /**
- * Set logic of "bands add time to manevuer" to the value indicated by bands_add_time_to_maneuver
+ * Set logic of "bands add time to maneuver" to the value indicated by bands_add_time_to_maneuver
  * By default this parameter is set to false. When set to true, the time to maneuver is
- * considerd against alerting time when computing peripheral bands. The latter was the behavior in
+ * considered against alerting time when computing peripheral bands. The latter was the behavior in
  * v.2.0.1 and v1.
  */
 void Daidalus::setBandsAddTimeToManeuver(bool bands_add_time_to_maneuver) {
@@ -2653,14 +2655,14 @@ void Daidalus::setBandsAddTimeToManeuver(bool bands_add_time_to_maneuver) {
 }
 
 /**
- * Set logic of "bands add time to manevuer" to true
+ * Set logic of "bands add time to maneuver" to true
  */
 void Daidalus::enableBandsAddTimeToManeuver() {
  	setBandsAddTimeToManeuver(true);
 }
 
 /**
- * Set logic of "bands add time to manevuer" to false
+ * Set logic of "bands add time to maneuver" to false
  */
 void Daidalus::disableBandsAddTimeToManeuver() {
   setBandsAddTimeToManeuver(false);
@@ -2818,7 +2820,8 @@ void Daidalus::stale_bands() {
 }
 
 /**
- * Set cached values to stale conditions and clear hysteresis variables.
+ * Set cached values to stale conditions. This method does not clear
+ * hysteresis data. To clear hysteresis data, use clearHysteresis().
  */
 void Daidalus::reset() {
   core_.stale();

@@ -260,11 +260,13 @@ public final class Util {
 		if (bInt < 0)
 			bInt = 0x8000000000000000l - bInt;
 
-		long intDiff = Math.abs(aInt - bInt); // This is valid because IEEE-754
-		// doubles are required to be
-		// lexically ordered
+		// IEEE-754 doubles are required to be lexically ordered, so the
+		// difference of aInt and bInt is the distance in ulps. When a and b
+		// have different signs, the difference can be larger than
+		// Long.MAX_VALUE, so compare it as an unsigned value.
+		long intDiff = aInt >= bInt ? aInt - bInt : bInt - aInt;
 
-		return (intDiff <= maxUlps);
+		return maxUlps >= 0 && Long.compareUnsigned(intDiff, maxUlps) <= 0;
 	}
 
 	/** 

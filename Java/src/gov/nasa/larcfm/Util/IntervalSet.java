@@ -9,7 +9,6 @@
 package gov.nasa.larcfm.Util;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Iterator;
 import java.util.List;
 import java.util.NoSuchElementException;
@@ -69,10 +68,11 @@ public class IntervalSet implements Iterable<Interval> {
 	}
 
 	/**
-	 * Build an IntervalSet containing copies of the first sz intervals in the given ArrayList.
+	 * Build an IntervalSet containing copies of the intervals in the given list.
 	 * @param ar list of intervals
 	 */
 	public IntervalSet(List<Interval> ar) {
+		length = ar.size();
 		r = new Interval[ar.size()];
 		for (int i = 0; i < ar.size(); i++) {
 			r[i] = new Interval(ar.get(i));
@@ -97,7 +97,9 @@ public class IntervalSet implements Iterable<Interval> {
 		final int prime = 31;
 		int result = 1;
 		result = prime * result + length;
-		result = prime * result + Arrays.hashCode(r);
+		for (int i = 0; i < length; i++) {
+			result = prime * result + r[i].hashCode();
+		}
 		return result;
 	}
 

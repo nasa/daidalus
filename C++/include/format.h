@@ -52,6 +52,14 @@ namespace larcfm {
   std::string FmPrecision(double v, int precision);
   std::string FmPrecision(double v, int precision, bool includeTrailingZeros);
 
+  /**
+   * Format a double as Java Double.toString does: the shortest decimal that reads back
+   * as v (at least 2 significant digits), in plain notation when 1e-3 <= |v| < 1e7
+   * ("100.0", "0.001") and in scientific notation otherwise ("1.0E7", "1.0E-4").
+   * Also "NaN", "Infinity", "-Infinity", "0.0" and "-0.0".
+   */
+  std::string FmDouble(double v);
+
   std::string Fmb(bool b);
 
   /** Format a vector */

@@ -31,13 +31,8 @@ Interval::Interval(){
 	up = -1.0;
 }
 
-Interval::Interval(const Interval& r) {
-	low = r.low;
-	up = r.up;
-}
-
 int Interval::operator==(const Interval& p) const {
-	return low == p.low && up == p.up;
+	return Util::same_bits(low, p.low) && Util::same_bits(up, p.up);
 }
 
 std::string Interval::toString() const {
@@ -61,7 +56,8 @@ std::string Interval::toStringUnits(const std::string& unit) const {
 }
 
 bool Interval::isEmpty() const {
-	return low > up;
+	// A NaN bound makes the interval ill-formed, thus empty.
+	return !(low <= up);
 }
 
 /* Is this interval a single value? */

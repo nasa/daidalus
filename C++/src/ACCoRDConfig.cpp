@@ -23,7 +23,7 @@ const double ACCoRDConfig::minVertExitSpeedLoS_default = Units::from("fpm",1499.
 const double ACCoRDConfig::maxGs_default = Units::from("kn",700.0);
 const double ACCoRDConfig::minGs_default = Units::from("kn",150.0);       // must be greater than 0
 const double ACCoRDConfig::maxVs_default = Units::from("fpm",5000.0);       // must be greater than 0
-double ACCoRDConfig::gsSearchLosDiscard = Units::from("nm",1.5);
+double ACCoRDConfig::gsSearchLosDiscard = Units::from("NM",1.5);
 double ACCoRDConfig::vsDiscretization_default = Units::from("fpm",10.0);
 
 const double ACCoRDConfig::NMAC_D = Units::from("ft",500); // Defined in RTCA SC-147

@@ -10,6 +10,7 @@
  */
 
 #include "Vect4.h"
+#include "Util.h"
 
 namespace larcfm {
 
@@ -49,12 +50,12 @@ namespace larcfm {
     return dot(v.x,v.y,v.z,v.t);
   }
 
-  bool Vect4::operator == (const Vect4& v) const {  // strict equality
-    return x==v.x && y==v.y && z==v.z && t==v.t;
+  bool Vect4::operator == (const Vect4& v) const {  // strict equality, as the Java equals()
+    return Util::same_bits(x, v.x) && Util::same_bits(y, v.y) && Util::same_bits(z, v.z) && Util::same_bits(t, v.t);
   }
 
   bool Vect4::operator != (const Vect4& v) const {  // strict disequality
-    return x!=v.x || y!=v.y || z!=v.z || t!=v.t;
+    return !(*this == v);
   }
 
   Vect2 Vect4::vect2() const {

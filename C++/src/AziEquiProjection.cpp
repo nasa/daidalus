@@ -119,13 +119,13 @@ namespace larcfm {
     }
 
     double AziEquiProjection::conflictRange(double lat, double accuracy) const {
-//      if (accuracy < Units::from(_NM, 0.01)) { //~0.001 nm accuracy
+//      if (accuracy < Units::from(_NM, 0.01)) { //~0.001 NM accuracy
 //        return Units::from(_NM, 21);
-//      } else if (accuracy < Units::from(_NM, 0.1)) {	//0.01 nm accuracy
+//      } else if (accuracy < Units::from(_NM, 0.1)) {	//0.01 NM accuracy
 //        return Units::from(_NM, 65);
-//      } else if (accuracy < Units::from(_NM, 0.5)) { //0.1 nm accuracy
+//      } else if (accuracy < Units::from(_NM, 0.5)) { //0.1 NM accuracy
 //        return Units::from(_NM, 150);
-//      } else {  //0.5 nm accuracy
+//      } else {  //0.5 NM accuracy
 //        return Units::from(_NM, 260);
 //      }
     	return Units::from("NM", std::floor(329.2*std::pow(Units::to("NM",accuracy),1.0/3.0)));

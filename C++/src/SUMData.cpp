@@ -26,10 +26,6 @@ SUMData::SUMData() {
     vz_std_ = 0.0;
 }
 
-SUMData::SUMData(const SUMData& sum) {
-    set(sum);
-}
-
 const SUMData& SUMData::EMPTY() {
   static SUMData tmp;
   return tmp;

@@ -20,11 +20,8 @@
 #include "format.h"
 #include "string_util.h"
 #include <stdexcept>
-#if defined(_MSC_VER)
-#include <regex>
-#else
-#include <regex.h>
-#endif
+#include <cstdlib>
+#include <clocale>
 //#include <dirent.h>
 
 
@@ -83,6 +80,17 @@ bool Util::almost_leq(double a, double b) {
 }
 
 // This assumes that a INT64FM is 64 bits, same as a double
+bool Util::same_bits(double a, double b) {
+	if (a != a || b != b) {
+		return a != a && b != b;
+	}
+	INT64FM aInt;
+	INT64FM bInt;
+	memcpy(&aInt, &a, sizeof(a));
+	memcpy(&bInt, &b, sizeof(b));
+	return aInt == bInt;
+}
+
 bool Util::almost_equals(double a, double b, INT64FM maxUlps) {
 	if (a == b) { // if two numbers are equal, then the are almost_equal
 		return true;
@@ -126,11 +134,15 @@ bool Util::almost_equals(double a, double b, INT64FM maxUlps) {
 	if (bInt < 0)
 		bInt = HIGH_BIT - bInt;
 
-	INT64FM intDiff = llabs(aInt - bInt); // This is valid because IEEE-754
-	// doubles are required to be
-	// lexically ordered
+	// IEEE-754 doubles are required to be lexically ordered, so the
+	// difference of aInt and bInt is the distance in ulps. When a and b
+	// have different signs, the difference can be larger than the largest
+	// INT64FM, so compute it as an unsigned value.
+	unsigned long long intDiff = aInt >= bInt
+			? (unsigned long long) aInt - (unsigned long long) bInt
+			: (unsigned long long) bInt - (unsigned long long) aInt;
 
-	if (intDiff <= maxUlps) {
+	if (maxUlps >= 0 && intDiff <= (unsigned long long) maxUlps) {
 		return true;
 	}
 
@@ -455,45 +467,134 @@ double Util::turnDelta(double alpha, double beta, int dir) {
 	return turnDelta(alpha, beta, dir > 0);
 }
 
-
-#if defined(_MSC_VER)
-bool Util::is_double(const string& str) {
-	std::string sb(str);
-	trim(sb," \t");
-	std::regex numre("^-?[0-9]*(\\.[0-9]*)?$");
-	return std::regex_match(sb, numre);
-}
-
-#else
-bool Util::is_double(const string& str) {
-
-	string sb(str);
-	regex_t regex;
-	int reti;
-
-	trim(sb," \t");
-
-	reti = regcomp(&regex, "^-?[0-9]*(\\.[0-9]*)?$", REG_EXTENDED);
-	if (reti != 0) {
-		fdln("Could not compile regex\n");
+int Util::parse_int(const string& str) {
+	// As Java's Integer.parseInt: accumulate the value as a negative number, which
+	// covers the int range without overflow.
+	size_t n = str.size();
+	if (n == 0) return 0;
+	size_t i = 0;
+	bool negative = false;
+	int limit = -std::numeric_limits<int>::max();
+	if (str[0] == '-' || str[0] == '+') {
+		if (str[0] == '-') {
+			negative = true;
+			limit = std::numeric_limits<int>::min();
+		}
+		i = 1;
+		if (n == 1) return 0;
 	}
-
-	/* Execute regular expression */
-	reti = regexec(&regex, sb.c_str(), 0, NULL, 0);
-	regfree(&regex);
-	return !reti;
+	int multmin = limit / 10;
+	int result = 0;
+	for (; i < n; i++) {
+		char c = str[i];
+		if (c < '0' || c > '9') return 0;
+		int digit = c - '0';
+		if (result < multmin) return 0;
+		result *= 10;
+		if (result < limit + digit) return 0;
+		result -= digit;
+	}
+	return negative ? result : -result;
 }
-#endif
+
+
+
+namespace {
+
+bool is_decimal_digit(char c) {
+	return c >= '0' && c <= '9';
+}
+
+bool is_hex_digit(char c) {
+	return is_decimal_digit(c) || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
+}
+
+/*
+ * Reads str as Java's Double.parseDouble does. Returns false for a string that
+ * Double.parseDouble refuses with a NumberFormatException. The accepted strings are:
+ * leading and trailing characters with a code of ' ' or less (String.trim removes
+ * them), an optional sign, then "NaN", "Infinity", a decimal number with an optional
+ * exponent, or a hexadecimal number with a binary exponent ("0x1.8p3"). A number can end with one
+ * of the suffixes f, F, d and D. The value is the correctly rounded double, as strtod
+ * gives it: an overflow gives an infinity, and an underflow gives a subnormal or a zero
+ * with the sign of the string.
+ */
+bool java_double(const std::string& str, double& value) {
+	size_t b = 0;
+	size_t e = str.size();
+	while (b < e && static_cast<unsigned char>(str[b]) <= ' ') ++b;
+	while (e > b && static_cast<unsigned char>(str[e-1]) <= ' ') --e;
+	const std::string s = str.substr(b, e-b);
+	const size_t n = s.size();
+	size_t i = 0;
+	bool negative = false;
+	if (i < n && (s[i] == '+' || s[i] == '-')) {
+		negative = s[i] == '-';
+		++i;
+	}
+	if (s.compare(i, std::string::npos, "NaN") == 0) {
+		value = std::numeric_limits<double>::quiet_NaN();
+		return true;
+	}
+	if (s.compare(i, std::string::npos, "Infinity") == 0) {
+		value = negative ? -std::numeric_limits<double>::infinity() : std::numeric_limits<double>::infinity();
+		return true;
+	}
+	const bool hex = i+1 < n && s[i] == '0' && (s[i+1] == 'x' || s[i+1] == 'X');
+	size_t j = hex ? i+2 : i;
+	size_t digits = 0;
+	while (j < n && (hex ? is_hex_digit(s[j]) : is_decimal_digit(s[j]))) { ++j; ++digits; }
+	if (j < n && s[j] == '.') {
+		++j;
+		while (j < n && (hex ? is_hex_digit(s[j]) : is_decimal_digit(s[j]))) { ++j; ++digits; }
+	}
+	if (digits == 0) return false;
+	// A hexadecimal number must have a binary exponent. A decimal number can have an exponent.
+	const bool has_exponent = j < n && (hex ? (s[j] == 'p' || s[j] == 'P') : (s[j] == 'e' || s[j] == 'E'));
+	if (hex && !has_exponent) return false;
+	if (has_exponent) {
+		++j;
+		if (j < n && (s[j] == '+' || s[j] == '-')) ++j;
+		size_t exponent_digits = 0;
+		while (j < n && is_decimal_digit(s[j])) { ++j; ++exponent_digits; }
+		if (exponent_digits == 0) return false;
+	}
+	std::string number = s.substr(0, j);
+	if (j < n && (s[j] == 'f' || s[j] == 'F' || s[j] == 'd' || s[j] == 'D')) ++j;
+	if (j != n) return false;
+	// strtod reads the decimal point of the current C locale (the locale that setlocale sets).
+	const char* point = std::localeconv()->decimal_point;
+	if (point != NULL && std::string(point) != "." && std::string(point) != "") {
+		size_t k = number.find('.');
+		if (k != std::string::npos) number.replace(k, 1, point);
+	}
+	value = std::strtod(number.c_str(), NULL);
+	return true;
+}
+
+}
+
+bool Util::is_double(const string& str) {
+	// As the Java version: Double.parseDouble reads the string, and the value is not NaN.
+	double d;
+	return java_double(str, d) && !std::isnan(d);
+}
 
 double Util::parse_double(const string& str) {
-	std::istringstream stream;
-	stream.str(str);
 	double d;
-	stream >> d;
-	if (stream.fail()) {
-		return 0.0;
+	if (java_double(str, d)) {
+		return d;
 	}
-	return d;
+	return 0.0;
+}
+
+bool Util::parse_double(const string& str, double& value) {
+	double d;
+	if (java_double(str, d)) {
+		value = d;
+		return true;
+	}
+	return false;
 }
 
 /**
@@ -510,11 +611,14 @@ bool Util::is_boolean(const std::string& s) {
       @return   numbers of degrees decimal
  */
 double Util::decimalDegrees(const std::string& degMinSec) {
-	vector<std::string> dms = split(degMinSec,":");
-	double degrees = parse_double(dms[0]);
-	int sgn = Util::sign(degrees);
-	double minutes = parse_double(dms[1]);
-	double seconds = parse_double(dms[2]);
+	// The fields are those of Java's degMinSec.split(":"). A missing field counts as 0,
+	// as in Java's LatLonAlt.parse_degrees.
+	vector<std::string> dms = split_regex(degMinSec,":");
+	double degrees = dms.size() >= 1 ? parse_double(dms[0]) : 0.0;
+	// "-0" parses as negative zero, for which Util::sign returns +1, so read the sign bit.
+	int sgn = std::signbit(degrees) ? -1 : 1;
+	double minutes = dms.size() >= 2 ? parse_double(dms[1]) : 0.0;
+	double seconds = dms.size() >= 3 ? parse_double(dms[2]) : 0.0;
 	return sgn*(std::abs(degrees) + minutes/60+ seconds/3600);
 }
 
@@ -526,7 +630,7 @@ double Util::parse_time(const string& s) {
 	try {
 		double tm = -1.0;
 		string patternStr = "[:]";
-		vector<std::string> fields2 = split(s, patternStr);
+		vector<std::string> fields2 = split_regex(s, patternStr);
 		if (fields2.size() >= 3) {
 			tm = parse_double(fields2[2]) + 60 * parse_double(fields2[1]) + 3600 * parse_double(fields2[0]); // hrs:min:sec
 		} else if (fields2.size() == 2) {

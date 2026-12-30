@@ -26,7 +26,7 @@ const double GreatCircle::spherical_earth_radius = 6366707.0194937070000000000; 
 const double GreatCircle::minDt = 1E-5;
 
 double GreatCircle::angle_from_distance(double distance) {
-	return Units::to("nm", distance) * Pi / (180.0 * 60.0);
+	return Units::to("NM", distance) * Pi / (180.0 * 60.0);
 }
 
 double GreatCircle::angle_from_distance(double distance, double h) {

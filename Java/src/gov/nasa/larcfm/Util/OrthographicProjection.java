@@ -83,7 +83,7 @@ public final class OrthographicProjection implements EuclideanProjection {
 	 *  What is the maximum effective horizontal range of this projection? [m] 
 	 */
     public double maxRange() {
-    	return Units.from("nm", 3400);
+    	return Units.from("NM", 3400);
     }
     
 	/** Get the projection point for this projection */

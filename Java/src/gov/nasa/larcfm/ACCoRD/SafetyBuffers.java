@@ -31,14 +31,14 @@ public class SafetyBuffers {
   
   // values are from DO-242A tables
    public static final double[] NICHorizValues = {Double.MAX_VALUE,       // NIC 0
-                                           Units.from("nm", 20.0), // NIC 1
-                                           Units.from("nm", 8.0),  // NIC 2
-                                           Units.from("nm", 4.0),  // NIC 3
-                                           Units.from("nm", 2.0),  // NIC 4
-                                           Units.from("nm", 1.0),  // NIC 5
-                                           Units.from("nm", 0.6),  // NIC 6
-                                           Units.from("nm", 0.2),  // NIC 7
-                                           Units.from("nm", 0.1),  // NIC 8
+                                           Units.from("NM", 20.0), // NIC 1
+                                           Units.from("NM", 8.0),  // NIC 2
+                                           Units.from("NM", 4.0),  // NIC 3
+                                           Units.from("NM", 2.0),  // NIC 4
+                                           Units.from("NM", 1.0),  // NIC 5
+                                           Units.from("NM", 0.6),  // NIC 6
+                                           Units.from("NM", 0.2),  // NIC 7
+                                           Units.from("NM", 0.1),  // NIC 8
                                            Units.from("m", 75.0),   // NIC 9
                                            Units.from("m", 25.0),   // NIC 10
                                            Units.from("m", 7.5)};   // NIC 11
@@ -59,14 +59,14 @@ public class SafetyBuffers {
    static final double NACprob = 0.95;
    
    public static final double[] NACpHorizValues = {Double.MAX_VALUE,       // NACp 0
-                                            Units.from("nm", 10.0), // NACp 1
-                                            Units.from("nm", 4.0),  // NACp 2
-                                            Units.from("nm", 2.0),  // NACp 3
-                                            Units.from("nm", 1.0),  // NACp 4
-                                            Units.from("nm", 0.5),  // NACp 5
-                                            Units.from("nm", 0.6),  // NACp 6
-                                            Units.from("nm", 0.1),  // NACp 7
-                                            Units.from("nm", 0.05), // NACp 8
+                                            Units.from("NM", 10.0), // NACp 1
+                                            Units.from("NM", 4.0),  // NACp 2
+                                            Units.from("NM", 2.0),  // NACp 3
+                                            Units.from("NM", 1.0),  // NACp 4
+                                            Units.from("NM", 0.5),  // NACp 5
+                                            Units.from("NM", 0.6),  // NACp 6
+                                            Units.from("NM", 0.1),  // NACp 7
+                                            Units.from("NM", 0.05), // NACp 8
                                             Units.from("m", 30.0),   // NACp 9
                                             Units.from("m", 10.0),   // NACp 10
                                             Units.from("m", 3.0)};   // NACp 11

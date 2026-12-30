@@ -56,12 +56,12 @@ double Vect2::operator * (const Vect2& v) const { // Dot product
 	return dot(v.x,v.y);
 }
 
-bool Vect2::operator == (const Vect2& v) const {  // strict equality
-	return x==v.x && y==v.y;
+bool Vect2::operator == (const Vect2& v) const {  // strict equality, as the Java equals()
+	return Util::same_bits(x, v.x) && Util::same_bits(y, v.y);
 }
 
 bool Vect2::operator != (const Vect2& v) const {  // strict disequality
-	return x!=v.x || y!=v.y;
+	return !(*this == v);
 }
 
 Vect2 Vect2::Hat() const {

@@ -155,6 +155,7 @@ public class Daidalus {
 	 * - Turn rate is set to 3 deg/s
 	 * - Configure Sensor Uncertainty Migitation (SUM)
 	 * - Bands don't saturate until NMAC
+	 * - Airspeed threshold (airspeed_thr) is set to 10 knots
 	 */
 	public void set_DO_365A() {
 		core_.parameters.set_DO_365A();
@@ -170,6 +171,7 @@ public class Daidalus {
 	 *   when type is false.
 	 * - Configure Sensor Uncertainty Migitation (SUM) when sum is true
 	 * - Bands don't saturate until NMAC
+	 * - Airspeed threshold (airspeed_thr) is set to 10 knots
 	 */
 	public void set_DO_365A(boolean type, boolean sum) {
 		core_.parameters.set_DO_365A(type, sum);
@@ -184,6 +186,7 @@ public class Daidalus {
 	 * - Turn rate is set to 3 deg/s
 	 * - Configure Sensor Uncertainty Migitation (SUM)
 	 * - Bands don't saturate until NMAC
+	 * - Airspeed threshold (airspeed_thr) is set to 0 knots
 	 */
 	public void set_DO_365B() {
 		core_.parameters.set_DO_365B();
@@ -199,6 +202,7 @@ public class Daidalus {
 	 *   when type is false.
 	 * - Configure Sensor Uncertainty Migitation (SUM) when sum is true
 	 * - Bands don't saturate until NMAC
+	 * - Airspeed threshold (airspeed_thr) is set to 0 knots
 	 */
 	public void set_DO_365B(boolean type, boolean sum) {
 		core_.parameters.set_DO_365B(type, sum);
@@ -2745,9 +2749,9 @@ public class Daidalus {
 	}
 
 	/**
-	* Set logic of "bands add time to manevuer" to the value indicated by bands_add_time_to_maneuver
+	* Set logic of "bands add time to maneuver" to the value indicated by bands_add_time_to_maneuver
 	* By default this parameter is set to false. When set to true, the time to maneuver is
-	* considerd against alerting time when computing peripheral bands. The latter was the behavior in
+	* considered against alerting time when computing peripheral bands. The latter was the behavior in
 	* v.2.0.1 and v1.
 	*/
 	public void setBandsAddTimeToManeuver(boolean bands_add_time_to_maneuver) {
@@ -2756,14 +2760,14 @@ public class Daidalus {
 	}
 
 	/**
-	 * Set logic of "bands add time to manevuer" to true
+	 * Set logic of "bands add time to maneuver" to true
 	 */
 	public void enableBandsAddTimeToManeuver() {
 		setBandsAddTimeToManeuver(true);
 	}
 
 	/**
-	 * Set logic of "bands add time to manevuer" to false
+	 * Set logic of "bands add time to maneuver" to false
 	 */
 	public void disableBandsAddTimeToManeuver() {
 		setBandsAddTimeToManeuver(false);
@@ -2773,8 +2777,18 @@ public class Daidalus {
 	 * @return true if peripheral bands logic adds time to maneuver (as used in v1
 	 *         and v2.0.1)
 	 */
-	public boolean isEnbaldeBandsAddTimeToManeuver() {
+	public boolean isEnabledBandsAddTimeToManeuver() {
 		return core_.parameters.isEnabledBandsAddTimeToManeuver();
+	}
+
+	/**
+	 * @deprecated Use {@link #isEnabledBandsAddTimeToManeuver()}. This name is misspelled.
+	 * @return true if peripheral bands logic adds time to maneuver (as used in v1
+	 *         and v2.0.1)
+	 */
+	@Deprecated
+	public boolean isEnbaldeBandsAddTimeToManeuver() {
+		return isEnabledBandsAddTimeToManeuver();
 	}
 
 	/**
@@ -2920,7 +2934,8 @@ public class Daidalus {
 	}
 
 	/**
-	 * Set cached values to stale conditions and clear hysteresis variables.
+	 * Set cached values to stale conditions. This method does not clear
+	 * hysteresis data. To clear hysteresis data, use clearHysteresis().
 	 */
 	public void reset() {
 		core_.stale();

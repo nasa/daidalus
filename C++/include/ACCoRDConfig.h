@@ -30,7 +30,7 @@ public:
   static const double maxGs_default;                  //  = Units.from("kn",700.0);
   static const double minGs_default;                  // = Units.from("kn",150.0);       // must be greater than 0
   static const double maxVs_default;
-  static double gsSearchLosDiscard;     // = Units.from("nm",1.5);
+  static double gsSearchLosDiscard;     // = Units.from("NM",1.5);
   static double vsDiscretization_default; //  = Units::from("fpm",10.0);
 
   static const double NMAC_D; // Defined in RTCA SC-147

@@ -129,13 +129,13 @@ namespace larcfm {
     }
 
     double ENUProjection::conflictRange(double lat, double accuracy) const {
-//      if (accuracy < Units::from("NM", 0.01)) { //~0.001 nm accuracy
+//      if (accuracy < Units::from("NM", 0.01)) { //~0.001 NM accuracy
 //        return Units::from("NM", 18);
-//      } else if (accuracy < Units::from("NM", 0.1)) {	//0.01 nm accuracy
+//      } else if (accuracy < Units::from("NM", 0.1)) {	//0.01 NM accuracy
 //        return Units::from("NM", 50);
-//      } else if (accuracy < Units::from("NM", 0.5)) { //0.1 nm accuracy
+//      } else if (accuracy < Units::from("NM", 0.5)) { //0.1 NM accuracy
 //        return Units::from("NM", 110);
-//      } else {  //0.5 nm accuracy
+//      } else {  //0.5 NM accuracy
 //        return Units::from("NM", 205);
 //      }
       return Units::from("NM", std::floor(243.0*std::pow(Units::to("NM",std::ceil(accuracy)),1.0/3.0)));

@@ -25,18 +25,40 @@
 namespace larcfm {
 
   /** return a vector of strings, split from a list of delimiters in str.  The pattern is not a regular expression, instead
-   * it is a delimiter represented as a string.    */
+   * it is a list of single character delimiters.  If the delimiters are "abc", this function gives the same result as
+   * Java's str.split("[abc]+"): a run of delimiters at the start gives an empty first field, a string with no
+   * delimiter gives the string alone, and empty fields at the end are removed. */
   std::vector<std::string> split(const std::string& str,const std::string& delimiters);
   
   
-  /** return a vector of strings, split from a list of delimiters in str. Allows empty strings */
+  /** return a vector of strings, split from a list of delimiters in str. Allows empty strings.  If the delimiters are
+   * "abc", this function gives the same result as Java's str.split("[abc]", -1): each delimiter ends a field, and
+   * empty fields are kept, also at the end. */
   std::vector<std::string> split_empty(const std::string& str,const std::string& delimiters);
 
-  /** return a vector of strings, split from str based on the string. Allows empty strings */
+  /** return a vector of strings, split from str based on the string. Allows empty strings.  This function gives the
+   * same result as Java's str.split(Pattern.quote(delimiter), -1): each occurrence of the whole delimiter ends a
+   * field, and empty fields are kept, also at the end.  An empty delimiter gives one field for each byte, then an
+   * empty field.  Java gives one field for each UTF-16 unit, thus the results differ for a string that is not ASCII. */
   std::vector<std::string> split_string_empty(const std::string& str,const std::string& delimiter);
 
-  /** return a vector of strings, split from str based on the pattern given as a regular expression. */
+  /** return a vector of strings, split from str based on the pattern given as a regular expression.  This
+   * function gives the same result as Java's str.split(pattern) for the expressions that the ECMAScript grammar
+   * of std::regex and Java's grammar read the same way: empty fields at the end are removed.  A malformed
+   * expression throws std::regex_error.  The limits of the next function also apply. */
   std::vector<std::string> split_regex(const std::string& str,const std::string& delimiters);
+
+  /** return a vector of strings, split from str based on the pattern given as a regular expression.  This
+   * function gives the same result as Java's str.split(pattern, limit): if limit > 0, there are at most limit
+   * fields; if limit is 0, empty fields at the end are removed; if limit < 0, all the fields are kept.  A
+   * malformed expression throws std::regex_error.
+   * Limits:
+   * - After a match that is empty, the next search starts one byte later.  Java starts one UTF-16 unit later.
+   *   Thus, for a string that is not ASCII, an expression that can match an empty string can give fields that
+   *   split a UTF-8 character.
+   * - With libc++, \b and \B inside a lookahead, such as "a(?=\b)", do not match at the end of the string.
+   *   This is a fault in libc++.  This function corrects \b and \B outside a lookahead only. */
+  std::vector<std::string> split_regex(const std::string& str,const std::string& delimiters, int limit);
 
   bool matches(const std::string& s, const std::string& rgx_str);
 

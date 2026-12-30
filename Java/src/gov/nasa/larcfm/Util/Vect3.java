@@ -509,7 +509,7 @@ public class Vect3 {
 	 * */
 	public static Vect3 parse(String str) {
 		String[] fields = str.split(Constants.wsPatternParens);
-		if (fields[0].equals("")) {
+		if (fields.length > 0 && fields[0].equals("")) {
 			fields = Arrays.copyOfRange(fields,1,fields.length);
 		}
 		try {

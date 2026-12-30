@@ -532,7 +532,7 @@ public:
   /**
    * Parse a string, including an optional units identifier, as a double value.
    * If the string does not contain a (valid) unit, then the value is interpreted as an "unspecified" unit.
-   * This version does not parse numbers in exponential notation, e.g., "10e-4".  (Java does)
+   * A number can have an exponent with no sign, for example "1e3", as in the Java version.
    * @param str string to parse
    * @param default_value if the string is not recognized as a valid value, the result to be returned 
    * @return value
@@ -544,7 +544,7 @@ public:
 	/**
 	 * Parse a string, representing a value and a unit.
 	 * If the string does not contain a unit, then the unit "unspecified" is returned.
-     * This version does not parse numbers in exponential notation, e.g., "10e-4".  (Java does)
+     * A number can have an exponent with no sign, for example "1e3", as in the Java version.
 	 * @param s string to parse
 	 * @return unit string;
 	 */

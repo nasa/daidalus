@@ -66,11 +66,26 @@ public:
 	 * */ 
 	IntervalSet(const IntervalSet& l);
 
+	/** Copy the intervals of l into this set. This is the same copy as the
+	 * copy constructor.
+	 * @param l IntervalSet to copy
+	 * @return this set
+	 */
+	IntervalSet& operator=(const IntervalSet& l);
+
 	/** Build an IntervalSet from the given vector */
 	explicit IntervalSet(const std::vector<Interval>& v);
 
 	/** Return this set as a vector */
 	std::vector<Interval> toVector() const;
+
+	/** Returns true if the two sets have the same intervals in the same order.
+	 * The intervals are compared with Interval::operator==, as the Java
+	 * equals() compares them with Interval.equals(). */
+	bool operator==(const IntervalSet& s) const;
+
+	/** Returns true if the two sets are not equal (see operator==) */
+	bool operator!=(const IntervalSet& s) const;
 
 	/** Empty this IntervalSet */
 	void clear();

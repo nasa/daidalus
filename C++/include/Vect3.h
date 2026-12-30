@@ -172,7 +172,8 @@ public:
 	 */
 	double operator * (const Vect3& v) const; // Dot product
 
-	/** Exact equality */
+	/** Exact equality, with the test of the Java equals(): a NaN component is
+	 * equal to a NaN component, and 0.0 is not equal to -0.0. */
 	bool operator == (const Vect3& v) const;
 
 	/** Is any component not exactly equal */
