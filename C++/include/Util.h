@@ -572,6 +572,13 @@ public:
 	 */
 	static double parse_double(const std::string& str);
 
+	/**
+	 * Reads the string as Java's Double.parseDouble does. If Double.parseDouble reads the
+	 * string, the function puts the value in value and returns true. Otherwise the function
+	 * returns false and does not change value. Unlike is_double, it accepts "NaN".
+	 */
+	static bool parse_double(const std::string& str, double& value);
+
 	/** @param degMinSec  Lat/Lon String of the form "46:55:00"  or "-111:57:00"
       @return   numbers of degrees in decimal form
 	 */

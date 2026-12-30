@@ -588,6 +588,15 @@ double Util::parse_double(const string& str) {
 	return 0.0;
 }
 
+bool Util::parse_double(const string& str, double& value) {
+	double d;
+	if (java_double(str, d)) {
+		value = d;
+		return true;
+	}
+	return false;
+}
+
 /**
  * Returns true if the stored value for key is likely a boolean
  * @param s name

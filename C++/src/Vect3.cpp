@@ -256,12 +256,18 @@ Vect3 Vect3::parse(const std::string& s) {
 	while (fields.size() > 0 && equals(fields[0], "")) {
 		fields.erase(fields.begin());
 	}
+	// As in the Java version, a number field that Double.parseDouble refuses gives INVALID.
+	double a, b, c;
 	if (fields.size() == 3) {
-		return Vect3(Util::parse_double(fields[0]),Util::parse_double(fields[1]),Util::parse_double(fields[2]));
+		if (Util::parse_double(fields[0], a) && Util::parse_double(fields[1], b) && Util::parse_double(fields[2], c)) {
+			return Vect3(a, b, c);
+		}
 	} else if (fields.size() == 6) {
-		return Vect3(Units::from(Units::clean(fields[1]),Util::parse_double(fields[0])),
-				Units::from(Units::clean(fields[3]),Util::parse_double(fields[2])),
-				Units::from(Units::clean(fields[5]),Util::parse_double(fields[4])));
+		if (Util::parse_double(fields[0], a) && Util::parse_double(fields[2], b) && Util::parse_double(fields[4], c)) {
+			return Vect3(Units::from(Units::clean(fields[1]), a),
+					Units::from(Units::clean(fields[3]), b),
+					Units::from(Units::clean(fields[5]), c));
+		}
 	}
 	return Vect3::INVALID();
 }

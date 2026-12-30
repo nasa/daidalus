@@ -174,12 +174,18 @@ const LatLonAlt LatLonAlt::parse(const std::string& str) {
 	while (fields.size() > 0 && (fields[0] == "")) {
 		fields.erase(fields.begin());
 	}
+	// As in the Java version, a number field that Double.parseDouble refuses gives INVALID.
+	double a, b, c;
 	if (fields.size() == 3) {
-		return LatLonAlt::make(Util::parse_double(fields[0]),Util::parse_double(fields[1]),Util::parse_double(fields[2]));
+		if (Util::parse_double(fields[0], a) && Util::parse_double(fields[1], b) && Util::parse_double(fields[2], c)) {
+			return LatLonAlt::make(a, b, c);
+		}
 	} else if (fields.size() == 6) {
-		return LatLonAlt::mk(Units::from(Units::clean(fields[1]),Util::parse_double(fields[0])),
-				Units::from(Units::clean(fields[3]),Util::parse_double(fields[2])),
-				Units::from(Units::clean(fields[5]),Util::parse_double(fields[4])));
+		if (Util::parse_double(fields[0], a) && Util::parse_double(fields[2], b) && Util::parse_double(fields[4], c)) {
+			return LatLonAlt::mk(Units::from(Units::clean(fields[1]), a),
+					Units::from(Units::clean(fields[3]), b),
+					Units::from(Units::clean(fields[5]), c));
+		}
 	}
 	return LatLonAlt::INVALID();
 }
