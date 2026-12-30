@@ -801,7 +801,7 @@ std::vector<int> ParameterData::intList(const std::string& instring) {
 	std::vector<std::string> ss = ParameterData::stringList(s);
 	std::vector<int> list;
 	for (int i = 0; i < (int) ss.size(); i++) {
-		list.push_back((int)Util::parse_double(ss[i]));
+		list.push_back(Util::parse_int(ss[i]));
 	}
 	return list;
 }

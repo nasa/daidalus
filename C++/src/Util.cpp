@@ -470,6 +470,36 @@ double Util::turnDelta(double alpha, double beta, int dir) {
 	return turnDelta(alpha, beta, dir > 0);
 }
 
+int Util::parse_int(const string& str) {
+	// As Java's Integer.parseInt: accumulate the value as a negative number, which
+	// covers the int range without overflow.
+	size_t n = str.size();
+	if (n == 0) return 0;
+	size_t i = 0;
+	bool negative = false;
+	int limit = -std::numeric_limits<int>::max();
+	if (str[0] == '-' || str[0] == '+') {
+		if (str[0] == '-') {
+			negative = true;
+			limit = std::numeric_limits<int>::min();
+		}
+		i = 1;
+		if (n == 1) return 0;
+	}
+	int multmin = limit / 10;
+	int result = 0;
+	for (; i < n; i++) {
+		char c = str[i];
+		if (c < '0' || c > '9') return 0;
+		int digit = c - '0';
+		if (result < multmin) return 0;
+		result *= 10;
+		if (result < limit + digit) return 0;
+		result -= digit;
+	}
+	return negative ? result : -result;
+}
+
 
 #if defined(_MSC_VER)
 bool Util::is_double(const string& str) {

@@ -549,6 +549,15 @@ public:
 	static bool is_double(const std::string& str);
 
 	/**
+	 * Returns an int value which is a representation of the given string, as Java's
+	 * Integer.parseInt gives it: an optional sign, then decimal digits, with a value in
+	 * the int range. If Integer.parseInt refuses the string, for example "1.5", "1e3" or
+	 * " 7", the function returns 0, as Java's Util.parse_int does. Only the ASCII digits
+	 * 0 to 9 are digits.
+	 */
+	static int parse_int(const std::string& str);
+
+	/**
 	 * Returns true if the stored value for key is likely a boolean
 	 * @param s name
 	 * @return true if string value is true/false/t/f, false otherwise
