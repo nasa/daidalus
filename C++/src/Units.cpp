@@ -24,6 +24,7 @@
 #endif
 #include <cstdio>
 #include <sstream>
+#include <map>
 #include <string.h>
 
 
@@ -288,114 +289,216 @@ const double Units::K = Units::getFactor("K");
 const double Units::degreeK = Units::getFactor("K");
 const double Units::degreeR = Units::getFactor("degreeR");
 
-// Converts value canonical units to [symbol] units
-double Units::getFactor(const std::string& symbolp) {
+namespace {
 
-	const std::string symbol = Units::canonical(symbolp);
+// The unit groups. Two units are compatible when they are in the same group.
+enum UnitGroup {
+	G_UNSPECIFIED, G_UNITLESS, G_INTERNAL,
+	G_ANGLE, G_FREQUENCY, G_ANGULAR_SPEED, G_ANGULAR_ACCELERATION,
+	G_TIME, G_LENGTH, G_MASS, G_TEMPERATURE, G_SPEED, G_ACCELERATION,
+	G_AREA, G_VOLUME, G_FORCE, G_ENERGY, G_TORQUE, G_MOMENT_OF_INERTIA,
+	G_CURRENT, G_POWER, G_VOLTAGE, G_CHARGE, G_RESISTANCE, G_CAPACITANCE,
+	G_PRESSURE, G_DENSITY, G_DENSITY_RATE
+};
 
-	if (symbol == "m") {
-		return _FormalATM_m();
-	} else if (symbol == "ft") {
-		return _FormalATM_ft();
-	} else if (symbol == "yard") {
-		return _FormalATM_yard();
-	} else if (symbol == "in") {
-		return _FormalATM_inch();
-	} else if (symbol == "km") {
-		return _FormalATM_km();
-	} else if (symbol == "mi") {
-		return _FormalATM_mile();
-	} else if (symbol == "NM") {
-		return _FormalATM_NM();
-	} else if (symbol == "mm") {
-		return _FormalATM_mm();
-
-	} else if (symbol == "m^2") {
-		return _FormalATM_m2();
-	} else if (symbol == "ft^2") {
-		return _FormalATM_ft2();
-
-	} else if (symbol == "s") {
-		return _FormalATM_s();
-	} else if (symbol == "min") {
-		return _FormalATM_min();
-	} else if (symbol == "hour") {
-		return _FormalATM_hour();
-	} else if (symbol == "day") {
-		return _FormalATM_day();
-	} else if (symbol == "ms") {
-		return _FormalATM_ms();
-
-	} else if (symbol == "rad") {
-		return _FormalATM_rad();
-	} else if (symbol == "deg") {
-		return _FormalATM_deg();
-	} else if (symbol == "deg/s") {
-		return _FormalATM_degree_per_second();
-	} else if (symbol == "rad/s") {
-		return _FormalATM_radian_per_second();
-
-	} else if (symbol == "kg") {
-		return _FormalATM_kg();
-	} else if (symbol == "lbm") {
-		return _FormalATM_pound_mass();
-	} else if (symbol == "slug") {
-		return _FormalATM_slug();
-
-	} else if (symbol == "km/h") {
-		return _FormalATM_kph();
-	} else if (symbol == "kn") {
-		return _FormalATM_kn();
-	} else if (symbol == "fpm") {
-		return _FormalATM_fpm();
-	} else if (symbol == "ft/s") {
-		return _FormalATM_foot_per_second();
-	} else if (symbol == "mph") {
-		return _FormalATM_mph();
-	} else if (symbol == "NM/s") {
-		return _FormalATM_NMps();
-	} else if (symbol == "m/s") {
-		return _FormalATM_mps();
-
-	} else if (symbol == "m/s^2") {
-		return _FormalATM_meter_per_second2();
-	} else if (symbol == "G") {
-		return _FormalATM_gn();
-	} else if (symbol == "ft/s^2") {
-		return _FormalATM_foot_per_second2();
-
-	} else if (symbol == "N") {
-		return _FormalATM_newton();
-	} else if (symbol == "lbf") {
-		return _FormalATM_pound_force();
-
-	} else if (symbol == "J") {
-		return _FormalATM_joule();
-	} else if (symbol == "ft-lbf") {
-		return _FormalATM_foot_pound_force();
-
-	} else if (symbol == "atm") {
-		return _FormalATM_atm();
-	} else if (symbol == "Pa") {
-		return _FormalATM_pascal();
-
-	} else if (symbol == "degreeC") {
-		return _FormalATM_degreeC();
-	} else if (symbol == "degreeF") {
-		return _FormalATM_degreeF();
-	} else if (symbol == "K") {
-		return _FormalATM_K();
-	} else if (symbol == "degreeR") {
-		return _FormalATM_degreeR();
-
-	} else if (symbol == "internal") {
-		return _FormalATM_internal();
-	} else if (symbol == "unspecified") {
-		return _FormalATM_unspecified();
-	} else if (symbol == "unitless") {
-		return _FormalATM_unitless();
+// The unit with factor 1.0 of each group, as Java's getCompatibleInternalUnit gives it.
+// As before, the C++ version gives the empty string for unspecified and internal.
+const char* internalUnit(UnitGroup g) {
+	switch (g) {
+	case G_UNSPECIFIED: return "";
+	case G_UNITLESS: return "unitless";
+	case G_INTERNAL: return "";
+	case G_ANGLE: return "rad";
+	case G_FREQUENCY: return "Hz";
+	case G_ANGULAR_SPEED: return "rad/s";
+	case G_ANGULAR_ACCELERATION: return "rad/s^2";
+	case G_TIME: return "s";
+	case G_LENGTH: return "m";
+	case G_MASS: return "kg";
+	case G_TEMPERATURE: return "K";
+	case G_SPEED: return "m/s";
+	case G_ACCELERATION: return "m/s^2";
+	case G_AREA: return "m^2";
+	case G_VOLUME: return "m^3";
+	case G_FORCE: return "N";
+	case G_ENERGY: return "J";
+	case G_TORQUE: return "N-m";
+	case G_MOMENT_OF_INERTIA: return "kg-m^2";
+	case G_CURRENT: return "A";
+	case G_POWER: return "W";
+	case G_VOLTAGE: return "V";
+	case G_CHARGE: return "C";
+	case G_RESISTANCE: return "ohm";
+	case G_CAPACITANCE: return "F";
+	case G_PRESSURE: return "Pa";
+	case G_DENSITY: return "kg/m^3";
+	case G_DENSITY_RATE: return "kg/m^3-s";
 	}
-	return 0.0;  // this is a special value that indicates an invalid unit
+	return "";
+}
+
+struct UnitEntry {
+	std::string canonical;
+	double factor;
+	UnitGroup group;
+	UnitEntry() : canonical(), factor(0.0), group(G_UNSPECIFIED) {}
+	UnitEntry(const std::string& c, double f, UnitGroup g) : canonical(c), factor(f), group(g) {}
+};
+
+typedef std::map<std::string, UnitEntry> UnitTable;
+
+// Adds the names of one unit to the table. The names after the first are optional.
+void add(UnitTable& t, const std::string& canonical, double factor, UnitGroup group,
+		const char* n1, const char* n2 = 0, const char* n3 = 0, const char* n4 = 0,
+		const char* n5 = 0, const char* n6 = 0) {
+	const char* const names[] = { n1, n2, n3, n4, n5, n6 };
+	for (size_t i = 0; i < sizeof(names) / sizeof(names[0]) && names[i] != 0; i++) {
+		t[names[i]] = UnitEntry(canonical, factor, group);
+	}
+}
+
+// The table of the unit names. It has the units of the Java version, with the same
+// factors and the same groups, and the names that only the C++ version had before.
+// Function-local static: see the note on the static initialization fiasco above.
+const UnitTable& unitTable() {
+	static UnitTable* table = 0;
+	if (table == 0) {
+		UnitTable& t = *(new UnitTable());
+		const double ft = _FormalATM_ft();
+		const double inch = _FormalATM_inch();
+		const double mm = _FormalATM_mm();
+		const double slug = _FormalATM_slug();
+		const double lbf = _FormalATM_pound_force();
+		const double pa = _FormalATM_pascal();
+		const double ft2 = ft * ft;
+		const double in2 = inch * inch;
+		const double ft3 = ft * ft * ft;
+		const double in3 = inch * inch * inch;
+		const double mmHg = 133.3224 * pa;
+		const double bar = 100000.0 * pa;
+
+		add(t, "unspecified", _FormalATM_unspecified(), G_UNSPECIFIED, "unspecified");
+		add(t, "unitless", _FormalATM_unitless(), G_UNITLESS, "unitless", "none");
+		add(t, "internal", _FormalATM_internal(), G_INTERNAL, "internal");
+
+		add(t, "rad", _FormalATM_rad(), G_ANGLE, "rad", "radian");
+		add(t, "deg", _FormalATM_deg(), G_ANGLE, "deg", "degree", "\xC2\xB0");
+		add(t, "Hz", 1.0 / _FormalATM_s(), G_FREQUENCY, "Hz", "hertz");
+		add(t, "rad/s", _FormalATM_radian_per_second(), G_ANGULAR_SPEED, "rad/s", "radian_per_second");
+		add(t, "deg/s", _FormalATM_degree_per_second(), G_ANGULAR_SPEED, "deg/s", "degree/s");
+		add(t, "hertzAngular", 2 * M_PI * _FormalATM_radian_per_second(), G_ANGULAR_SPEED, "hertzAngular");
+		add(t, "rad/s^2", _FormalATM_rad() / (_FormalATM_s() * _FormalATM_s()), G_ANGULAR_ACCELERATION, "rad/s^2", "radian/s^2");
+		add(t, "deg/s^2", _FormalATM_deg() / (_FormalATM_s() * _FormalATM_s()), G_ANGULAR_ACCELERATION, "deg/s^2", "degree/s^2");
+
+		add(t, "s", _FormalATM_s(), G_TIME, "s", "second", "sec");
+		add(t, "ns", 1.0e-9 * _FormalATM_s(), G_TIME, "ns");
+		add(t, "min", _FormalATM_min(), G_TIME, "min", "minute", "minutes");
+		add(t, "hour", _FormalATM_hour(), G_TIME, "hour", "h", "hr");
+		add(t, "day", _FormalATM_day(), G_TIME, "day", "d");
+		add(t, "ms", _FormalATM_ms(), G_TIME, "ms");
+
+		add(t, "m", _FormalATM_m(), G_LENGTH, "m", "meter", "metre");
+		add(t, "mm", mm, G_LENGTH, "mm", "millimeter");
+		add(t, "ft", ft, G_LENGTH, "ft", "feet", "foot");
+		add(t, "km", _FormalATM_km(), G_LENGTH, "km", "kilometer", "kilometre");
+		add(t, "in", inch, G_LENGTH, "in", "inch");
+		add(t, "yard", _FormalATM_yard(), G_LENGTH, "yard");
+		// "nm" is accepted as nautical miles (in SI, nm means nanometers)
+		add(t, "NM", _FormalATM_NM(), G_LENGTH, "NM", "nmi", "nm", "nautical_mile");
+		add(t, "mi", _FormalATM_mile(), G_LENGTH, "mi", "mile");
+
+		add(t, "kg", _FormalATM_kg(), G_MASS, "kg", "kilogram");
+		add(t, "slug", slug, G_MASS, "slug");
+		add(t, "lbm", _FormalATM_pound_mass(), G_MASS, "lbm", "pound_mass");
+
+		add(t, "K", _FormalATM_K(), G_TEMPERATURE, "K", "degreeK");
+		add(t, "degreeC", _FormalATM_degreeC(), G_TEMPERATURE, "degreeC", "\xC2\xB0" "C");
+		add(t, "degreeF", _FormalATM_degreeF(), G_TEMPERATURE, "degreeF", "\xC2\xB0" "F");
+		add(t, "degreeR", _FormalATM_degreeR(), G_TEMPERATURE, "degreeR", "\xC2\xB0" "R", "Rankine");
+
+		add(t, "m/s", _FormalATM_mps(), G_SPEED, "m/s", "mps", "meter_per_second", "metre_per_second");
+		add(t, "km/h", _FormalATM_kph(), G_SPEED, "km/h", "kph", "kilometer_per_hour", "kilometre_per_hour");
+		add(t, "ft/s", _FormalATM_foot_per_second(), G_SPEED, "ft/s", "fps", "foot_per_second", "feet_per_second", "feet/second");
+		add(t, "kn", _FormalATM_kn(), G_SPEED, "kn", "knot", "kts");
+		add(t, "mph", _FormalATM_mph(), G_SPEED, "mph");
+		add(t, "fpm", _FormalATM_fpm(), G_SPEED, "fpm", "ft/min", "foot/min", "feet/min", "foot_per_minute", "feet_per_minute");
+		add(t, "NM/s", _FormalATM_NMps(), G_SPEED, "NM/s", "nmi/s", "nautical_mile_per_second");
+
+		add(t, "m/s^2", _FormalATM_meter_per_second2(), G_ACCELERATION, "m/s^2", "meter_per_second2");
+		add(t, "ft/s^2", _FormalATM_foot_per_second2(), G_ACCELERATION, "ft/s^2", "foot_per_second2");
+		add(t, "G", _FormalATM_gn(), G_ACCELERATION, "G");
+
+		add(t, "m^2", _FormalATM_m2(), G_AREA, "m^2", "meter2", "metre2");
+		add(t, "ft^2", _FormalATM_ft2(), G_AREA, "ft^2", "foot2");
+		add(t, "in^2", in2, G_AREA, "in^2", "inch2");
+
+		add(t, "m^3", 1.0, G_VOLUME, "m^3", "meter3", "metre3");
+		add(t, "ft^3", ft3, G_VOLUME, "ft^3", "foot3");
+		add(t, "in^3", in3, G_VOLUME, "in^3", "inch3");
+		add(t, "L", 1.0 / 1000.0, G_VOLUME, "L", "liter", "litre");
+		add(t, "gal", 231.0 * in3, G_VOLUME, "gal", "gallon");
+
+		add(t, "N", _FormalATM_newton(), G_FORCE, "N", "newton");
+		add(t, "lbf", lbf, G_FORCE, "lbf", "pound_force");
+
+		add(t, "J", _FormalATM_joule(), G_ENERGY, "J", "joule");
+		add(t, "ft-lbf", _FormalATM_foot_pound_force(), G_ENERGY, "ft-lbf", "foot_pound_force");
+		add(t, "kWh", 1000.0 * _FormalATM_hour(), G_ENERGY, "kWh", "kilowatt-hour");
+
+		// Torques, which have the same unit as energy, but are not compatible with energy.
+		add(t, "N-m", _FormalATM_newton() * _FormalATM_m(), G_TORQUE, "N-m");
+		add(t, "lbf-ft", lbf * ft, G_TORQUE, "lbf-ft");
+
+		add(t, "kg-m^2", _FormalATM_kg() * _FormalATM_m2(), G_MOMENT_OF_INERTIA, "kg-m^2");
+		add(t, "slug-ft^2", slug * ft2, G_MOMENT_OF_INERTIA, "slug-ft^2");
+
+		add(t, "A", 1.0, G_CURRENT, "A", "ampere");
+		add(t, "W", 1.0, G_POWER, "W", "watt");
+		add(t, "kW", 1000.0, G_POWER, "kW", "kilowatt");
+		add(t, "V", 1.0, G_VOLTAGE, "V", "volt");
+		add(t, "C", 1.0, G_CHARGE, "C", "coulomb");
+		add(t, "ohm", 1.0, G_RESISTANCE, "ohm");
+		add(t, "F", 1.0, G_CAPACITANCE, "F", "farad");
+
+		add(t, "Pa", pa, G_PRESSURE, "Pa", "pascal");
+		add(t, "psi", lbf / in2, G_PRESSURE, "psi");
+		add(t, "psf", lbf / ft2, G_PRESSURE, "psf");
+		add(t, "atm", _FormalATM_atm(), G_PRESSURE, "atm");
+		add(t, "mmHg", mmHg, G_PRESSURE, "mmHg");
+		add(t, "inHg", mmHg * inch / mm, G_PRESSURE, "inHg");
+		add(t, "bar", bar, G_PRESSURE, "bar");
+		add(t, "hPa", bar / 1000.0, G_PRESSURE, "hPa", "mbar");
+
+		add(t, "kg/m^3", 1.0, G_DENSITY, "kg/m^3");
+		add(t, "slug/ft^3", slug / ft3, G_DENSITY, "slug/ft^3");
+		add(t, "kg/m^3-s", 1.0, G_DENSITY_RATE, "kg/m^3-s");
+		add(t, "slug/ft^3-s", slug / ft3, G_DENSITY_RATE, "slug/ft^3-s");
+
+		table = &t;
+	}
+	return *table;
+}
+
+const UnitEntry* findUnit(const std::string& unit) {
+	const UnitTable& t = unitTable();
+	UnitTable::const_iterator it = t.find(unit);
+	if (it == t.end()) {
+		return 0;
+	}
+	return &(it->second);
+}
+
+}
+
+// Returns the factor that converts a value in the unit to internal units. Returns 0.0
+// for a string that is not a unit. The factors of degreeC and degreeF are -1.0 and -2.0,
+// as in the Java version.
+double Units::getFactor(const std::string& symbol) {
+	const UnitEntry* e = findUnit(symbol);
+	if (e == 0) {
+		return 0.0;  // this is a special value that indicates an invalid unit
+	}
+	return e->factor;
 }
 
 bool Units::isUnit(const std::string& unit) {
@@ -403,154 +506,23 @@ bool Units::isUnit(const std::string& unit) {
 }
 
 const std::string Units::canonical(const std::string& unit) {
-	if (unit == "unspecified")
-		return unit;
-	if (unit == "unitless" || unit == "none")
-		return "unitless";
-	if (unit == "internal")
-		return unit;
-	if (unit == "m" || unit == "meter" || unit == "metre")
-		return "m";
-	if (unit == "ft" || unit == "feet" || unit == "foot")
-		return "ft";
-	if (unit == "km" || unit == "kilometer")
-		return "km";
-	if (unit == "NM" || unit == "nmi" || unit == "nm"  // "nm" is accepted as nautical miles (in SI, nm means nanometers)
-			|| unit == "nautical_mile")
-		return "NM";
-	if (unit == "mile" || unit == "mi")
-		return "mi";
-	if (unit == "inch" || unit == "in")
-		return "in";
-	if (unit == "yard")
-		return unit;
-	if (unit == "mm" || unit == "millimeter")
-		return "mm";
-
-	if (unit == "m^2")
-		return unit;
-	if (unit == "ft^2")
-		return unit;
-
-	if (unit == "s" || unit == "sec")
-		return "s";
-	if (unit == "min" || unit == "minute" || unit == "minutes")
-		return "min";
-	if (unit == "hour" || unit == "h" || unit == "hr")
-		return "hour";
-	if (unit == "day")
-		return "day";
-	if (unit == "ms")
-		return "ms";
-
-	if (unit == "rad" || unit == "radian")
-		return "rad";
-	if (unit == "deg" || unit == "degree")
-		return "deg";
-
-	if (unit == "deg/s")
-		return unit;
-	if (unit == "rad/s" || unit == "radian_per_second")
-		return "rad/s";
-
-	if (unit == "kg" || unit == "kilogram")
-		return "kg";
-	if (unit == "lbm" || unit == "pound_mass")
-		return "lbm";
-	if (unit == "slug")
-		return "slug";
-
-	if (unit == "m/s" || unit == "mps" || unit == "meter_per_second")
-		return "m/s";
-	if (unit == "kph" || unit == "km/h" || unit == "kilometer_per_hour" || unit == "kilometre_per_hour")
-		return "km/h";
-	if (unit == "knot" || unit == "kn" || unit == "kts")
-		return "kn";
-	if (unit == "fpm" || unit == "ft/min" || unit == "foot/min"	|| unit == "feet/min")
-		return "fpm";
-	if (unit == "ft/s" || unit == "fps" || unit == "foot_per_second" || unit == "feet_per_second")
-		return "ft/s";
-	if (unit == "nautical_mile_per_second" || unit == "NM/s" || unit == "nmi/s")
-		return "NM/s";
-	if (unit == "mph")
-		return "mph";
-
-	if (unit == "m/s^2" || unit == "meter_per_second2")
-		return "m/s^2";
-	if (unit == "G")
-		return "G";
-	if (unit == "ft/s^2" || unit == "foot_per_second2")
-		return "ft/s^2";
-
-	if (unit == "newton" || unit == "N")
-		return "N";
-	if (unit == "lbf" || unit == "pound_force")
-		return "lbf";
-
-	if (unit == "joule" || unit == "J")
-		return "J";
-	if (unit == "foot_pound_force" || unit == "ft-lbf")
-		return "ft-lbf";
-
-	if (unit == "atm")
-		return "atm";
-	if (unit == "pascal" || unit == "Pa")
-		return "Pa";
-
-	if (unit == "degreeF") 
-	  return "degreeF";
-	if (unit == "degreeC")
-		return "degreeC";
-	if (unit == "degreeR" || unit == "Rankine")
-		return "degreeR";
-	if (unit == "K" || unit == "degreeK")
-		return "K";
-
-	return "UNKNOWN_UNIT_" + unit;
-
+	const UnitEntry* e = findUnit(unit);
+	if (e == 0) {
+		return "UNKNOWN_UNIT_" + unit;
+	}
+	return e->canonical;
 }
 
-bool Units::isCompatible(const std::string& unit1p, const std::string& unit2p) {
-	const std::string unit1 = Units::canonical(unit1p);
-	const std::string unit2 = Units::canonical(unit2p);
-	if (unit1 == "unspecified" || unit2 == "unspecified") {
+bool Units::isCompatible(const std::string& unit1, const std::string& unit2) {
+	const UnitEntry* e1 = findUnit(unit1);
+	const UnitEntry* e2 = findUnit(unit2);
+	if ((e1 != 0 && e1->group == G_UNSPECIFIED) || (e2 != 0 && e2->group == G_UNSPECIFIED)) {
 		return true;
 	}
-
-	if (unit1 == "m" || unit1 == "ft" || unit1 == "km" || unit1 == "NM"
-			|| unit1 == "mi" || unit1 == "in" || unit1 == "yard" || unit1 == "mm") {
-		return unit2 == "m" || unit2 == "ft" || unit2 == "km" || unit2 == "NM"
-				|| unit2 == "mi" || unit2 == "in" || unit2 == "yard" || unit2 == "mm";
-	} else if (unit1 == "ft^2" || unit1 == "m^2") {
-		return unit2 == "ft^2" || unit2 == "m^2";
-	} else if (unit1 == "s" || unit1 == "sec" || unit1 == "min" || unit1 == "hour" || unit1 == "ms" || unit1 == "day") {
-		return unit2 == "s" || unit2 == "sec" || unit2 == "min" || unit2 == "hour" || unit2 == "ms" || unit2 == "day";
-	} else if (unit1 == "rad" || unit1 == "deg") {
-		return unit2 == "rad" || unit2 == "deg";
-	} else if (unit1 == "rad/s" || unit1 == "deg/s") {
-		return unit2 == "rad/s" || unit2 == "deg/s";
-	} else if (unit1 == "kg" || unit1 == "slug" || unit1 == "lbm") {
-		return unit2 == "kg" || unit2 == "slug" || unit2 == "lbm";
-	} else if (unit1 == "km/h" || unit1 == "kn" || unit1 == "fpm"
-			|| unit1 == "m/s" || unit1 == "mph" || unit1 == "ft/s" || unit1 == "NM/s") {
-		return unit2 == "km/h" || unit2 == "kn" || unit2 == "fpm"
-				|| unit2 == "m/s" || unit2 == "mph" || unit2 == "ft/s" || unit2 == "NM/s";
-	} else if (unit1 == "m/s^2" || unit1 == "G" || unit1 == "ft/s^2") {
-		return unit2 == "m/s^2" || unit2 == "G" || unit2 == "ft/s^2";
-	} else if (unit1 == "N" || unit1 == "lbf") {
-		return unit2 == "N" || unit2 == "lbf";
-	} else if (unit1 == "J" || unit1 == "ft-lbf") {
-		return unit2 == "J" || unit2 == "ft-lbf";
-	} else if (unit1 == "atm" || unit1 == "Pa") {
-		return unit2 == "atm" || unit2 == "Pa";
-	} else if (unit1 == "K" || unit1 == "degreeC" || unit1 == "degreeF" || unit1 == "degreeR") {
-		return unit2 == "K" || unit2 == "degreeC" || unit2 == "degreeF" || unit2 == "degreeR";
-	} else if (unit1 == "unitless") {
-		return unit2 == "unitless";
-	} else if (unit1 == "internal") {
-		return unit2 == "internal";
+	if (e1 == 0 || e2 == 0) {
+		return false;
 	}
-	return false;
+	return e1->group == e2->group;
 }
 
 /**
@@ -558,41 +530,12 @@ bool Units::isCompatible(const std::string& unit1p, const std::string& unit2p) {
  * @param unit unit to check
  * @return unit with factor 1.0 that is compatible with this unit.  In the event the unit is recognized but has no factor 1.0 equivalent, this will return the empty string.
  */
-std::string Units::getCompatibleInternalUnit(const std::string& unitp) {
-	const std::string unit = Units::canonical(unitp);
-	if (unit == "unspecified") {
+std::string Units::getCompatibleInternalUnit(const std::string& unit) {
+	const UnitEntry* e = findUnit(unit);
+	if (e == 0) {
 		return "";
 	}
-	if (unit == "m" || unit == "ft" || unit == "km" || unit == "NM"
-			|| unit == "mi" || unit == "in" || unit == "yard" || unit == "mm") {
-		return  "m";
-	} else if (unit == "ft^2" || unit == "m^2") {
-		return "m^2";
-	} else if (unit == "s" || unit == "sec" || unit == "min" || unit == "hour" || unit == "ms" || unit == "day") {
-		return "s";
-	} else if (unit == "rad" || unit == "deg") {
-		return "rad";
-	} else if (unit == "rad/s" || unit == "deg/s") {
-		return "rad/s";
-	} else if (unit == "kg" || unit == "slug" || unit == "lbm") {
-		return "kg";
-	} else if (unit == "km/h" || unit == "kn" || unit == "fpm"
-			|| unit == "m/s" || unit == "mph" || unit == "ft/s" || unit == "NM/s") {
-		return "m/s";
-	} else if (unit == "m/s^2" || unit == "G" || unit == "ft/s^2") {
-		return "m/s^2";
-	} else if (unit == "N" || unit == "lbf") {
-		return "N";
-	} else if (unit == "J" || unit == "ft-lbf") {
-		return "J";
-	} else if (unit == "atm" || unit == "Pa") {
-		return "Pa";
-	} else if (unit == "K" || unit == "degreeC" || unit == "degreeF" || unit == "degreeR") {
-		return "K";
-	} else if (unit == "unitless") {
-		return "unitless";
-	}
-	return "";
+	return internalUnit(e->group);
 }
 
 
