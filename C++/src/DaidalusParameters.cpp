@@ -289,6 +289,7 @@ DaidalusParameters::~DaidalusParameters() {}
  *   when type is false.
  * - Configure Sensor Uncertainty Migitation (SUM) when sum is true
  * - Bands don't saturate until NMAC
+ * - Airspeed threshold (airspeed_thr) is set to 10 knots
  */
 void DaidalusParameters::set_DO_365A(bool type, bool sum) {
   clearAlerters();
@@ -327,6 +328,8 @@ void DaidalusParameters::set_DO_365A(bool type, bool sum) {
   setDTARadius(4.2,"nmi");
   setDTAHeight(2000,"ft");
   setDTAAlerter(2);
+  /** Set airspeed threshold **/
+  setAirspeedThreshold(10,"knot");
 }
 
 /*
@@ -337,9 +340,11 @@ void DaidalusParameters::set_DO_365A(bool type, bool sum) {
  *   when type is false.
  * - Configure Sensor Uncertainty Migitation (SUM) when sum is true
  * - Bands don't saturate until NMAC
+ * - Airspeed threshold (airspeed_thr) is set to 0 knots
  */
 void DaidalusParameters::set_DO_365B(bool type, bool sum) {
   set_DO_365A(type,sum);
+  setAirspeedThreshold(0,"knot");
   if (sum) {
     addAlerter(Alerter::DWC_Non_Coop_SUM());
   } else {

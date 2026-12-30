@@ -155,6 +155,7 @@ public class Daidalus {
 	 * - Turn rate is set to 3 deg/s
 	 * - Configure Sensor Uncertainty Migitation (SUM)
 	 * - Bands don't saturate until NMAC
+	 * - Airspeed threshold (airspeed_thr) is set to 10 knots
 	 */
 	public void set_DO_365A() {
 		core_.parameters.set_DO_365A();
@@ -170,6 +171,7 @@ public class Daidalus {
 	 *   when type is false.
 	 * - Configure Sensor Uncertainty Migitation (SUM) when sum is true
 	 * - Bands don't saturate until NMAC
+	 * - Airspeed threshold (airspeed_thr) is set to 10 knots
 	 */
 	public void set_DO_365A(boolean type, boolean sum) {
 		core_.parameters.set_DO_365A(type, sum);
@@ -184,6 +186,7 @@ public class Daidalus {
 	 * - Turn rate is set to 3 deg/s
 	 * - Configure Sensor Uncertainty Migitation (SUM)
 	 * - Bands don't saturate until NMAC
+	 * - Airspeed threshold (airspeed_thr) is set to 0 knots
 	 */
 	public void set_DO_365B() {
 		core_.parameters.set_DO_365B();
@@ -199,6 +202,7 @@ public class Daidalus {
 	 *   when type is false.
 	 * - Configure Sensor Uncertainty Migitation (SUM) when sum is true
 	 * - Bands don't saturate until NMAC
+	 * - Airspeed threshold (airspeed_thr) is set to 0 knots
 	 */
 	public void set_DO_365B(boolean type, boolean sum) {
 		core_.parameters.set_DO_365B(type, sum);

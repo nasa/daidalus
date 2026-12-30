@@ -113,6 +113,7 @@ Daidalus::Daidalus(const Detection3D& det, double T) : error("Daidalus"), core_(
  *   when type is false.
  * - Configure Sensor Uncertainty Migitation (SUM) when sum is true
  * - Bands don't saturate until NMAC
+ * - Airspeed threshold (airspeed_thr) is set to 10 knots
  */
 void Daidalus::set_DO_365A(bool type, bool sum) {
   core_.parameters.set_DO_365A(type,sum);
@@ -128,6 +129,7 @@ void Daidalus::set_DO_365A(bool type, bool sum) {
  *   when type is false.
  * - Configure Sensor Uncertainty Migitation (SUM) when sum is true
  * - Bands don't saturate until NMAC
+ * - Airspeed threshold (airspeed_thr) is set to 0 knots
  */
 void Daidalus::set_DO_365B(bool type, bool sum) {
 	core_.parameters.set_DO_365B(type, sum);

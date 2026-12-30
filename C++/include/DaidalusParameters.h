@@ -220,6 +220,7 @@ public:
    *   when type is false.
    * - Configure Sensor Uncertainty Migitation (SUM) when sum is true
    * - Bands don't saturate until NMAC
+   * - Airspeed threshold (airspeed_thr) is set to 10 knots
    */
   void set_DO_365A(bool type=true, bool sum=true);
 
@@ -231,6 +232,7 @@ public:
    *   when type is false.
    * - Configure Sensor Uncertainty Migitation (SUM) when sum is true
    * - Bands don't saturate until NMAC
+   * - Airspeed threshold (airspeed_thr) is set to 0 knots
    */
   void set_DO_365B(bool type=true, bool sum=true);
 

@@ -551,6 +551,7 @@ final public class DaidalusParameters implements ParameterAcceptor, ErrorReporte
 	 * - Turn rate is set to 3 deg/s
 	 * - Configure Sensor Uncertainty Migitation (SUM) 
 	 * - Bands don't saturate until NMAC
+	 * - Airspeed threshold (airspeed_thr) is set to 10 knots
 	 */
 	public void set_DO_365A() {
 		set_DO_365A(true,true);
@@ -564,6 +565,7 @@ final public class DaidalusParameters implements ParameterAcceptor, ErrorReporte
 	 *   when type is false.
 	 * - Configure Sensor Uncertainty Migitation (SUM) when sum is true  
 	 * - Bands don't saturate until NMAC
+	 * - Airspeed threshold (airspeed_thr) is set to 10 knots
 	 */
 	public void set_DO_365A(boolean type, boolean sum) {
 		clearAlerters();
@@ -602,6 +604,8 @@ final public class DaidalusParameters implements ParameterAcceptor, ErrorReporte
 		setDTARadius(4.2,"nmi");
 		setDTAHeight(2000,"ft");
 		setDTAAlerter(2);
+		/** Set airspeed threshold **/
+		setAirspeedThreshold(10,"knot");
 	}
 
 	/*  
@@ -611,6 +615,7 @@ final public class DaidalusParameters implements ParameterAcceptor, ErrorReporte
 	 * - Turn rate is set to 3 deg/s
 	 * - Configure Sensor Uncertainty Migitation (SUM) 
 	 * - Bands don't saturate until NMAC
+	 * - Airspeed threshold (airspeed_thr) is set to 0 knots
 	 */
 	public void set_DO_365B() {
 		set_DO_365B(true,true);
@@ -624,9 +629,11 @@ final public class DaidalusParameters implements ParameterAcceptor, ErrorReporte
 	 *   when type is false.
 	 * - Configure Sensor Uncertainty Migitation (SUM) when sum is true  
 	 * - Bands don't saturate until NMAC
+	 * - Airspeed threshold (airspeed_thr) is set to 0 knots
 	 */
 	public void set_DO_365B(boolean type, boolean sum) {
 		set_DO_365A(type,sum);
+		setAirspeedThreshold(0,"knot");
 		if (sum) {
 			addAlerter(Alerter.DWC_Non_Coop_SUM);
 		} else {
