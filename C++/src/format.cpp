@@ -20,6 +20,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <clocale>
 #include <vector>
 #include <map>
 
@@ -162,6 +163,32 @@ string FmPrecision(double v, int precision, bool includeTrailingZeros) {
 	return str;
 }
 
+// snprintf and strtod use the decimal point of the current C locale. FmDouble uses '.'.
+// Prints v with the format "%.*e" and the given precision, with '.' as the decimal point.
+static void fm_print(char* buf, std::size_t size, int precision, double v) {
+	std::snprintf(buf, size, "%.*e", precision, v);
+	const char* point = std::localeconv()->decimal_point;
+	std::size_t n = std::strlen(point);
+	if (n == 1 && point[0] == '.') {
+		return;
+	}
+	char* p = std::strstr(buf, point);
+	if (p != NULL) {
+		*p = '.';
+		std::memmove(p + 1, p + n, std::strlen(p + n) + 1);
+	}
+}
+
+// Reads a number that has '.' as the decimal point.
+static double fm_read(const char* buf) {
+	std::string s(buf);
+	std::size_t dot = s.find('.');
+	if (dot != std::string::npos) {
+		s.replace(dot, 1, std::localeconv()->decimal_point);
+	}
+	return std::strtod(s.c_str(), NULL);
+}
+
 // buf has the form [-]d.ddde[+-]xx, with the given number of digits. Change buf to
 // the decimal with the same number of digits that is one unit in the last digit
 // larger in magnitude (up true) or smaller in magnitude (up false). Return its value.
@@ -199,7 +226,7 @@ static double fm_other_side(char* buf, int digits, bool up) {
 	char tmp[32];
 	std::snprintf(tmp, sizeof(tmp), "%llu", m);
 	std::snprintf(p, 31 - (p - buf), "%c.%se%+03d", tmp[0], tmp + 1, exponent);
-	return std::strtod(buf, NULL);
+	return fm_read(buf);
 }
 
 string FmDouble(double v) {
@@ -220,8 +247,8 @@ string FmDouble(double v) {
 	// decimal of the same length on the other side of v reads back.
 	char buf[32];
 	for (int digits = 2; digits <= 17; digits++) {
-		std::snprintf(buf, sizeof(buf), "%.*e", digits - 1, v);
-		double r = std::strtod(buf, NULL);
+		fm_print(buf, sizeof(buf), digits - 1, v);
+		double r = fm_read(buf);
 		if (r == v || (digits < 17 && fm_other_side(buf, digits, r < v) == v)) {
 			break;
 		}
