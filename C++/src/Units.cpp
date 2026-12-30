@@ -17,11 +17,6 @@
 #include "Constants.h"
 #include "format.h"
 #include "string_util.h"
-#if defined(_MSC_VER)
-#include <regex>
-#else
-#include <regex.h>
-#endif
 #include <cstdio>
 #include <sstream>
 #include <map>
@@ -589,16 +584,119 @@ std::string Units::str(const std::string& symbol, double value, int precision) {
 	return FmPrecision(to(symbol, value),precision) + " [" + symbol + "]";
 }
 
-static void trimBuilder(std::string& sb) {
-	char const* delims = " \t\r\n";
+namespace {
 
-	// trim leading whitespace
-	std::string::size_type notwhite = sb.find_first_not_of(delims);
-	sb.erase(0, notwhite);
+// Returns the length of the UTF-8 sequence at position i of s, and its code point in cp.
+// For a byte that does not start a valid sequence, returns 1 and the byte value.
+size_t utf8_at(const std::string& s, size_t i, unsigned int& cp) {
+	unsigned char c = static_cast<unsigned char>(s[i]);
+	size_t len = 1;
+	if (c >= 0xC2 && c <= 0xDF) {
+		len = 2;
+		cp = c & 0x1F;
+	} else if (c >= 0xE0 && c <= 0xEF) {
+		len = 3;
+		cp = c & 0x0F;
+	} else {
+		cp = c;
+		return 1;
+	}
+	if (i + len > s.size()) {
+		cp = c;
+		return 1;
+	}
+	for (size_t k = 1; k < len; k++) {
+		unsigned char d = static_cast<unsigned char>(s[i+k]);
+		if ((d & 0xC0) != 0x80) {
+			cp = c;
+			return 1;
+		}
+		cp = (cp << 6) | (d & 0x3F);
+	}
+	if (cp < 0x800 && len == 3) {  // an overlong form is not a character
+		cp = c;
+		return 1;
+	}
+	return len;
+}
 
-	// trim trailing whitespace
-	notwhite = sb.find_last_not_of(delims);
-	sb.erase(notwhite + 1);
+// Java's Character.isWhitespace.
+bool java_is_whitespace(unsigned int cp) {
+	return (cp >= 0x09 && cp <= 0x0D) || (cp >= 0x1C && cp <= 0x20) || cp == 0x1680 ||
+			(cp >= 0x2000 && cp <= 0x2006) || (cp >= 0x2008 && cp <= 0x200A) ||
+			cp == 0x2028 || cp == 0x2029 || cp == 0x205F || cp == 0x3000;
+}
+
+// Removes the leading and trailing characters that Java's Character.isWhitespace
+// accepts, as the Java version of trimBuilder does.
+void trimBuilder(std::string& sb) {
+	size_t b = sb.size();  // start of the first character that is not whitespace
+	size_t e = 0;          // end of the last character that is not whitespace
+	size_t i = 0;
+	while (i < sb.size()) {
+		unsigned int cp;
+		size_t len = utf8_at(sb, i, cp);
+		if (!java_is_whitespace(cp)) {
+			if (b == sb.size()) b = i;
+			e = i + len;
+		}
+		i += len;
+	}
+	if (b >= e) {
+		sb.clear();
+	} else {
+		sb = sb.substr(b, e - b);
+	}
+}
+
+// The groups of the regular expression that the Java version of Units.parse uses:
+//   \s*([-+0-9\.]+(?:[eE][0-9]+)?)\s*\[?\s*([-\/^_a-zA-Z0-9\u00B0]*).*
+// with Matcher.matches. \s is [ \t\n\x0B\f\r], and . is a character that is not a line
+// terminator. The exponent has no sign: in "1e-4", the number is "1" and the unit is "e-4".
+// Returns false when the string does not match.
+bool match_number_and_unit(const std::string& s, std::string& number, std::string& unit) {
+	const size_t n = s.size();
+	size_t i = 0;
+	const char* ws = " \t\n\x0B\f\r";
+	while (i < n && strchr(ws, s[i]) != 0 && s[i] != '\0') ++i;
+	size_t b = i;
+	while (i < n && (s[i] == '-' || s[i] == '+' || s[i] == '.' || (s[i] >= '0' && s[i] <= '9'))) ++i;
+	if (i == b) {
+		return false;
+	}
+	if (i + 1 < n && (s[i] == 'e' || s[i] == 'E') && s[i+1] >= '0' && s[i+1] <= '9') {
+		i += 2;
+		while (i < n && s[i] >= '0' && s[i] <= '9') ++i;
+	}
+	number = s.substr(b, i - b);
+	while (i < n && strchr(ws, s[i]) != 0 && s[i] != '\0') ++i;
+	if (i < n && s[i] == '[') ++i;
+	while (i < n && strchr(ws, s[i]) != 0 && s[i] != '\0') ++i;
+	b = i;
+	while (i < n) {
+		char c = s[i];
+		if (c == '-' || c == '/' || c == '^' || c == '_' || (c >= 'a' && c <= 'z') ||
+				(c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')) {
+			++i;
+		} else if (c == '\xC2' && i + 1 < n && s[i+1] == '\xB0') {  // the degree sign
+			i += 2;
+		} else {
+			break;
+		}
+	}
+	unit = s.substr(b, i - b);
+	// The rest (.*) must not have a line terminator.
+	for (; i < n; ++i) {
+		unsigned int cp;
+		size_t len = utf8_at(s, i, cp);
+		if (cp == '\n' || cp == '\r' || cp == 0x85 || cp == 0x2028 || cp == 0x2029) {
+			return false;
+		}
+		i += len - 1;
+	}
+	return true;
+}
+
 }
 
 std::string Units::cleanOnly(const std::string& unit) {
@@ -642,119 +740,12 @@ double Units::parse(const std::string& defaultUnitsFrom, const std::string& str)
   }
 
 
-#if defined(_MSC_VER)
-
-double getd(string str, double def) {
-	std::istringstream stream;
-	stream.str(str);
-	double d;
-	stream >> d;
-	if (stream.fail()) {
-		return def;
-	}
-	return d;
-}
-
-
 double Units::parse(const string& defaultUnitsFrom, const std::string& s, double default_value) {
-	double ret = 0.0;
-	std::smatch m;
-	std::regex numre("\\s*([-+0-9\\.]+)\\s*\\[?\\s*([-/^_a-zA-Z0-9]*).*"); //(.*)");   We want to add this unicode character \u00B0 (the degree symbol) to the units part  //TODO: does not recognize e-notation
-//	std::regex numre("\\s*([-+0-9\\.]+)\\s*\\[?\\s*([/^_a-zA-Z0-9]*)\\s*\\]?\\s*$"); //(.*)");   We want to add this unicode character \u00B0 (the degree symbol) to the units part
-	//Java: Pattern.compile("\\s*([-+0-9\\.]+)\\s*\\[?\\s*([-\\/^_a-zA-Z0-9\\u00B0]*).*");
-
-	std::regex_match(s, m, numre);
-	std::smatch group(m);
-	if (group.size() > 0) { // should always be two groups if the regex was matched at all!
-		std::string m1(group[1]);
-		std::string unit = Units::cleanOnly(group[2]);
-
-		// The logic here can be debated.  What should be returned when
-		// an invalid value or invalid unit is provided?  If parse("ft", "10 fjkdsj", 5)
-		// is called, what should be returned? Units.from("ft", 10) or Units.from("ft", 5)?
-		// I chose Units.from("ft", 10) because in the degenerate case of
-		// parse("10 jfkdjks", 5)--that is, with an implied default unit of "internal"--
-		// returning 10 seems more correct than returning 5.
-		//
-		//   supplied                returned (aka converted)
-		//   value        unit       value          unit
-		//   -----        ----       -----          ----
-		//   valid        valid      suppliedvalue  suppliedunit
-		//   valid        invalid    suppliedvalue  defunit
-		//   invalid      valid      defvalue       defunit
-		//   invalid      invalid    defvalue       defunit
-		//   illformed               defvalue       defunit
-
-		if (Util::is_double(m1)) {
-			ret = Util::parse_double(m1);
-			if (Units::isUnit(unit)) {
-				ret = Units::from(unit, ret);
-			} else {
-				ret = Units::from(defaultUnitsFrom, ret);
-			}
-		} else {  // no value
-			ret = Units::from(defaultUnitsFrom, default_value);
-		}
-
-	} else { // no match
-		ret = Units::from(defaultUnitsFrom, default_value);
-	}
-
-	return ret;
-}
-
-std::string Units::parseUnits(const std::string& s) {
-	std::string unit = "unspecified";
-	std::smatch m;
-	std::regex numre("\\s*([-+0-9\\.]+)\\s*\\[?\\s*([-/^_a-zA-Z0-9]*).*"); //(.*)");   We want to add this unicode character \u00B0 (the degree symbol) to the units part
-//	std::regex numre("\\s*([-+0-9\\.]+)\\s*\\[?\\s*([/^_a-zA-Z0-9]*)\\s*\\]?\\s*$"); //(.*)");   We want to add this unicode character \u00B0 (the degree symbol) to the units part
-	//Java: Pattern.compile("\\s*([-+0-9\\.]+)\\s*\\[?\\s*([-\\/^_a-zA-Z0-9\\u00B0]*).*");
-	std::regex_match(s, m, numre);
-	std::smatch group(m);
-	if (group.size() > 0) {
-		unit = Units::clean(group[2]);
-	}
-	return unit;
-}
-
-#else
-
-double Units::parse(const string& defaultUnitsFrom, const std::string& s, double default_value) {
-	double ret = Units::from(defaultUnitsFrom,default_value);
-	regex_t regex;
-	int reti;
-	char msgbuf[100];
-
-	/* Compile regular expression, use C regular expression library */
-	reti = regcomp(&regex, "^[[:blank:]]*([-+0-9\\.]+)[[:blank:]]*\\[?[[:blank:]]*([-\\/^_a-zA-Z0-9]*).*", REG_EXTENDED); //[[:blank:]]*\\]?(.*)", REG_EXTENDED); //TODO: does not recognize e-notation
-	//Java: Pattern.compile("\\s*([-+0-9\\.]+)\\s*\\[?\\s*([-\\/^_a-zA-Z0-9\\u00B0]*).*");
-	if (reti != 0) {
-		fdln("Could not compile regex in Units::parse\n");
-		//		DebugSupport::halt();
-	}
-
-	/* Execute regular expression */
-	regmatch_t matchptr[4];
-	reti = regexec(&regex, s.c_str(), 4, matchptr, 0);
-	if (!reti) {
-		char match[100];
-		int numchars;
-
-		// Match #1
-		numchars = (int)matchptr[1].rm_eo - (int)matchptr[1].rm_so;
-		strncpy(match,s.c_str()+matchptr[1].rm_so,numchars);
-		match[numchars] = '\0';
-		string m1(match);
-		//fpln("match="+m1);
-
-		// Match #2
-		numchars = (int)matchptr[2].rm_eo - (int)matchptr[2].rm_so;
-		strncpy(match,s.c_str()+matchptr[2].rm_so,numchars);
-		match[numchars] = '\0';
-		string m2(match);
-		//fpln("match2="+m2);
+	double ret = Units::from(defaultUnitsFrom, default_value);
+	std::string number;
+	std::string m2;
+	if (match_number_and_unit(s, number, m2)) {
 		std::string unit = Units::cleanOnly(m2);
-		//fpln("match22="+unit);
 
 		// The logic here can be debated.  What should be returned when
 		// an invalid value or invalid unit is provided?  If parse("ft", "10 fjkdsj", 5)
@@ -772,72 +763,23 @@ double Units::parse(const string& defaultUnitsFrom, const std::string& s, double
 		//   invalid      invalid    defvalue       defunit
 		//   illformed               defvalue       defunit
 
-		if (Util::is_double(m1)) {
-			double dbl = Util::parse_double(m1);
+		if (Util::is_double(number)) {
+			double dbl = Util::parse_double(number);
 			if (Units::isUnit(unit)) {
 				ret = Units::from(unit, dbl);
 			} else {
 				ret = Units::from(defaultUnitsFrom, dbl);
 			}
-		} else {
-			//return the default value
 		}
-
-
-		//fpln("ret "+Fm12(ret));
-	} else if (reti == REG_NOMATCH) {
-		// no match, return default value
-	} else {
-		regerror(reti, &regex, msgbuf, sizeof(msgbuf));
-		string m1(msgbuf);
-		fdln("Regex match failed: "+m1);
 	}
-
-	/* Free compiled regular expression if you want to use the regex_t again */
-	regfree(&regex);
 	return ret;
 }
 
 std::string Units::parseUnits(const std::string& s) {
-	string ret("unspecified");
-	regex_t regex;
-	int reti;
-	char msgbuf[100];
-
-	/* Compile regular expression */
-	//reti = regcomp(&regex, "^[[:blank:]]*([-+0-9\\.]+)[[:blank:]]*\\[?[[:blank:]]*([/^_a-zA-Z0-9]*)[[:blank:]]*\\]?(.*)", REG_EXTENDED);
-	reti = regcomp(&regex, "^[[:blank:]]*([-+0-9\\.]+)[[:blank:]]*\\[?[[:blank:]]*([-\\/^_a-zA-Z0-9]*).*", REG_EXTENDED); //[[:blank:]]*\\]?(.*)", REG_EXTENDED); //TODO: does not recognize e-notation
-	if (reti != 0) {
-		fdln("$$$ERROR$$$: Could not compile regex in Units::parseUnits\n");
-//		DebugSupport::halt();
+	std::string number;
+	std::string unit;
+	if (match_number_and_unit(s, number, unit)) {
+		return Units::clean(unit);
 	}
-
-	/* Execute regular expression */
-	regmatch_t matchptr[4];
-	char match[100];
-
-	//fpln("input X"+s+"X");
-	reti = regexec(&regex, s.c_str(), 4, matchptr, 0);
-	if (!reti) {
-		int numchars;
-
-		// Match #2
-		numchars = (int)matchptr[2].rm_eo - (int)matchptr[2].rm_so;
-		strncpy(match,s.c_str()+matchptr[2].rm_so,numchars);
-		match[numchars] = '\0';
-		ret = match;
-		ret = Units::clean(ret);
-		//fpln("match2 "+ret);
-	} else if (reti == REG_NOMATCH) {
-		// no match, return default value
-	} else {
-		regerror(reti, &regex, msgbuf, sizeof(msgbuf));
-		fprintf(stderr, "$$$ERROR$$$ Regex match failed in Units::parseUnits: %s\n", msgbuf);
-//		DebugSupport::halt();
-	}
-
-	/* Free compiled regular expression if you want to use the regex_t again */
-	regfree(&regex);
-	return ret;
+	return "unspecified";
 }
-#endif
